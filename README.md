@@ -27,12 +27,26 @@ A research pipeline for training personalized language models that generate scie
 
 ## Setup
 
+The project uses [uv](https://docs.astral.sh/uv/) and Python 3.12 (pinned in `.python-version`).
+
 ```bash
-pip install -e .
+uv sync                                           # creates .venv with all deps + dev tools
 cp config/config.yaml.example config/config.yaml  # edit paths and API keys
 ```
 
+Run scripts inside the environment with `uv run`, e.g. `uv run python scripts/train_baseline.py --config configs/default.yaml`.
+
 Requires a `.env` file with API keys (`OPENAI_API_KEY`, `DEEPSEEK_API_KEY`, `HF_TOKEN`, `GOOGLE_API_KEY` as needed).
+
+### Formatting & linting
+
+[Ruff](https://docs.astral.sh/ruff/) is configured in `pyproject.toml`:
+
+```bash
+uv run ruff format .        # format code and notebooks
+uv run ruff check .         # lint
+uv run ruff check --fix .   # apply safe lint fixes
+```
 
 ---
 

@@ -1,12 +1,13 @@
 [project]
 name = "personalization"
 version = "0.1.0"
-description = ""
-
+description = "Personalized scientific hypothesis generation via SFT/DPO"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
 
 dependencies = [
     # Core training & fine-tuning
-    "transformers>=4.56.0",
+    "transformers>=4.56.0,<5",  # trl 0.23 is incompatible with transformers 5
     "trl==0.23.0",
     "torch",
     "accelerate",
@@ -48,7 +49,7 @@ dependencies = [
     "neo4j",
     "weaviate-client",
     # Utilities
-    "dotenv",
+    "python-dotenv",
     "pydantic",
     "Jinja2",
     "PyYAML",
@@ -56,12 +57,47 @@ dependencies = [
     "json-repair",
 ]
 
-[project.optional-dependencies]
-dev = ["black", "isort"]
+[dependency-groups]
+dev = [
+    "ruff>=0.14",
+    "ipykernel",
+]
 
 [build-system]
 requires = ["setuptools>=61.0.0"]
 build-backend = "setuptools.build_meta"
 
-[tool.setuptools.packages]
-find = {where = ["src"]}
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.uv]
+default-groups = ["dev"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "scripts", "scripts_2"]
+extend-exclude = ["unsloth_compiled_cache", "wandb", "data", "models"]
+
+[tool.ruff.format]
+quote-style = "double"
+docstring-code-format = true
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "F",   # pyflakes
+    "W",   # pycodestyle warnings
+    "I",   # isort
+    "UP",  # pyupgrade
+    "B",   # flake8-bugbear
+]
+ignore = [
+    "E501",  # line length is handled by the formatter
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["personalization", "utils", "api_client", "schemas"]
+
+[tool.ruff.lint.per-file-ignores]
+"notebooks/*.ipynb" = ["E402", "F401"]
