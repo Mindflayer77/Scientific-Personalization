@@ -31,3 +31,5 @@ backup
 weaviate_data/
 weaviate_backups/
 .ipynb_checkpoints/
+
+notes/
