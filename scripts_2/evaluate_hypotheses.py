@@ -51,6 +51,7 @@ import time
 from pathlib import Path
 
 import matplotlib
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import pandas as pd
@@ -71,9 +72,11 @@ except ImportError:
 
 from enum import StrEnum
 
+
 class LLMProvider(StrEnum):
     gemini = "gemini"
     openai = "openai"
+
 
 load_dotenv()
 
@@ -116,6 +119,7 @@ OUTPUT_COLS = [
 # Persona helpers
 # ---------------------------------------------------------------------------
 
+
 def load_personas(path: Path) -> dict[str, dict]:
     with path.open(encoding="utf-8") as f:
         raw = json.load(f)
@@ -141,6 +145,7 @@ def build_persona_text(persona: dict, template) -> str:
 # Sampling
 # ---------------------------------------------------------------------------
 
+
 def sample_hypotheses(
     df: pd.DataFrame,
     persona_ids: list[str],
@@ -156,49 +161,50 @@ def sample_hypotheses(
     for pid in persona_ids:
         # --- chosen ---
         chosen_rows = df[df["chosen_persona"] == pid]
-        chosen_sample = chosen_rows.sample(
-            min(n, len(chosen_rows)), random_state=seed
-        )
+        chosen_sample = chosen_rows.sample(min(n, len(chosen_rows)), random_state=seed)
         for _, row in chosen_sample.iterrows():
             # "chosen" is the column written by the current generate scripts;
             # fall back to "chosen_hypothesis" for older CSVs.
             hyp = row.get("chosen") or row.get("chosen_hypothesis", "")
             if not hyp or (isinstance(hyp, float)):
                 continue
-            samples.append({
-                "node_id": str(row.get("node_id", "")),
-                "paper_id": str(row.get("paper_id", "")),
-                "persona": pid,
-                "hypothesis_type": "chosen",
-                "hypothesis": str(hyp),
-                "context": str(row.get("context", "")),
-                "question": str(row.get("question", "")),
-            })
+            samples.append(
+                {
+                    "node_id": str(row.get("node_id", "")),
+                    "paper_id": str(row.get("paper_id", "")),
+                    "persona": pid,
+                    "hypothesis_type": "chosen",
+                    "hypothesis": str(hyp),
+                    "context": str(row.get("context", "")),
+                    "question": str(row.get("question", "")),
+                }
+            )
 
         # --- rejected ---
         rejected_rows = df[df["rejected_persona"] == pid]
-        rejected_sample = rejected_rows.sample(
-            min(n, len(rejected_rows)), random_state=seed
-        )
+        rejected_sample = rejected_rows.sample(min(n, len(rejected_rows)), random_state=seed)
         for _, row in rejected_sample.iterrows():
             hyp = row.get("rejected", "")
             if not hyp or (isinstance(hyp, float)):
                 continue
-            samples.append({
-                "node_id": str(row.get("node_id", "")),
-                "paper_id": str(row.get("paper_id", "")),
-                "persona": pid,
-                "hypothesis_type": "rejected",
-                "hypothesis": str(hyp),
-                "context": str(row.get("context", "")),
-                "question": str(row.get("question", "")),
-            })
+            samples.append(
+                {
+                    "node_id": str(row.get("node_id", "")),
+                    "paper_id": str(row.get("paper_id", "")),
+                    "persona": pid,
+                    "hypothesis_type": "rejected",
+                    "hypothesis": str(hyp),
+                    "context": str(row.get("context", "")),
+                    "question": str(row.get("question", "")),
+                }
+            )
     return samples
 
 
 # ---------------------------------------------------------------------------
 # Resume helpers
 # ---------------------------------------------------------------------------
+
 
 def load_processed_keys(output_path: Path) -> set[tuple]:
     """Return a set of (node_id, persona, hypothesis_type) already written."""
@@ -269,9 +275,7 @@ def call_metric(
 
         # -------------------------------------------------------------- Gemini
         if provider == LLMProvider.gemini:
-            response = client.query(
-                model, sys_msg, usr_msg, thinking_level=thinking_level
-            )
+            response = client.query(model, sys_msg, usr_msg, thinking_level=thinking_level)
             if response is None:
                 tqdm.write(f"[retry] Gemini returned None for metric={metric}")
                 continue
@@ -317,7 +321,7 @@ def call_metric(
                         # },
                         stream=False,
                         reasoning_effort="high",
-                        extra_body={"thinking": {"type": "enabled"}}
+                        extra_body={"thinking": {"type": "enabled"}},
                     )
                     break
                 except Exception as e:
@@ -325,7 +329,7 @@ def call_metric(
                     is_rate_limit = "429" in err_str or "rate_limit" in err_str.lower()
                     is_last_oa = oa_attempt == openai_max_retries - 1
                     if is_rate_limit and not is_last_oa:
-                        oa_delay = base_delay * (2 ** oa_attempt) + random.uniform(0, 3)
+                        oa_delay = base_delay * (2**oa_attempt) + random.uniform(0, 3)
                         tqdm.write(
                             f"[429] OpenAI rate limited. Retrying in {oa_delay:.1f}s "
                             f"(attempt {oa_attempt + 1}/{openai_max_retries})…"
@@ -370,9 +374,7 @@ def call_metric(
 
         # --------------------------------------------------------- Validate score
         if score is None or not isinstance(score, (int, float)):
-            tqdm.write(
-                f"[retry] metric={metric} missing or non-numeric score={score!r}, retrying…"
-            )
+            tqdm.write(f"[retry] metric={metric} missing or non-numeric score={score!r}, retrying…")
             continue
         score = int(score)
         if not (0 <= score <= max_valid_score):
@@ -391,6 +393,7 @@ def call_metric(
 # ---------------------------------------------------------------------------
 # Plotting
 # ---------------------------------------------------------------------------
+
 
 def save_plot(output_df: pd.DataFrame, plot_path: Path) -> None:
     """Generate a 1×3 seaborn barplot grid, one subplot per metric."""
@@ -457,6 +460,7 @@ def save_plot(output_df: pd.DataFrame, plot_path: Path) -> None:
 # ---------------------------------------------------------------------------
 # CLI
 # ---------------------------------------------------------------------------
+
 
 def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(
@@ -541,6 +545,7 @@ def parse_args() -> argparse.Namespace:
 # Main
 # ---------------------------------------------------------------------------
 
+
 def main() -> None:
     args = parse_args()
 
@@ -549,20 +554,14 @@ def main() -> None:
 
     # ---------------------------------------------------------------- clients
     if provider == LLMProvider.gemini:
-        project_id = (
-            args.project_id
-            or os.getenv("GEMINI_PROJECT_ID_2")
-            or os.getenv("PROJECT_ID")
-        )
+        project_id = args.project_id or os.getenv("GEMINI_PROJECT_ID_2") or os.getenv("PROJECT_ID")
         if not project_id:
             raise EnvironmentError(
                 "GCP project ID not found. Use --project-id or set GEMINI_PROJECT_ID_2."
             )
     else:
         if OpenAI is None:
-            raise ImportError(
-                "openai package is not installed. Run: pip install openai"
-            )
+            raise ImportError("openai package is not installed. Run: pip install openai")
         openai_api_key = args.openai_api_key or os.getenv("CLARIN_API_KEY")
         if not openai_api_key:
             raise EnvironmentError(
@@ -591,7 +590,8 @@ def main() -> None:
     output_path.parent.mkdir(parents=True, exist_ok=True)
     processed_keys = load_processed_keys(output_path)
     remaining = [
-        s for s in samples
+        s
+        for s in samples
         if (s["node_id"], s["persona"], s["hypothesis_type"]) not in processed_keys
     ]
     if processed_keys:
@@ -604,18 +604,14 @@ def main() -> None:
     def get_thread_client():
         if not hasattr(thread_local, "client"):
             if provider == LLMProvider.gemini:
-                thread_local.client = GeminiClient(
-                    project_id=project_id, location=args.location
-                )
+                thread_local.client = GeminiClient(project_id=project_id, location=args.location)
             else:
                 openai_kwargs: dict = {"api_key": openai_api_key}
-                thread_local.client = OpenAI(
-                    api_key="EMPTY",
-                    base_url="http://localhost:8000/v1")
+                thread_local.client = OpenAI(api_key="EMPTY", base_url="http://localhost:8000/v1")
                 # thread_local.client = OpenAI(
                 #     api_key=os.getenv("DEEPSEEK_API_KEY"),
                 #     base_url="https://api.deepseek.com")
-                
+
         return thread_local.client
 
     # Thread-local Jinja2 environments (Environment is not thread-safe for rendering)
@@ -704,16 +700,14 @@ def main() -> None:
             )
 
         return out_row, {
-            "total": row_total, "prompt": row_prompt,
-            "candidates": row_candidates, "thoughts": row_thoughts,
+            "total": row_total,
+            "prompt": row_prompt,
+            "candidates": row_candidates,
+            "thoughts": row_thoughts,
         }
 
-    with concurrent.futures.ThreadPoolExecutor(
-        max_workers=max(1, args.concurrency)
-    ) as executor:
-        futures = [
-            executor.submit(process_sample, sample) for sample in remaining
-        ]
+    with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, args.concurrency)) as executor:
+        futures = [executor.submit(process_sample, sample) for sample in remaining]
         for future in tqdm(
             concurrent.futures.as_completed(futures),
             total=len(futures),

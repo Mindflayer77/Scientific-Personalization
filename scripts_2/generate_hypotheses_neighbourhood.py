@@ -43,7 +43,7 @@ from api_client.gemini_client import GeminiClient, ThinkingLevel
 from api_client.gemini_parser import GeminiResponseParser
 
 load_dotenv()
-load_dotenv('.env_db')
+load_dotenv(".env_db")
 
 
 # ---------------------------------------------------------------------------
@@ -57,6 +57,7 @@ TEMPLATES_DIR = PROJECT_ROOT / "prompt_templates" / "data_generation"
 # ---------------------------------------------------------------------------
 # Neo4j helpers
 # ---------------------------------------------------------------------------
+
 
 def get_neo4j_driver():
     vps_ip = os.getenv("VPS_IP")
@@ -96,6 +97,7 @@ def fetch_node_data(driver, node_ids: list[str]) -> dict[str, dict]:
 # Persona helpers
 # ---------------------------------------------------------------------------
 
+
 def load_personas(path: Path) -> dict[str, dict]:
     """Return {persona_id: persona_dict} from a JSON list file."""
     with path.open(encoding="utf-8") as f:
@@ -121,6 +123,7 @@ def build_persona_text(persona: dict, template) -> str:
 # ---------------------------------------------------------------------------
 # Context builder
 # ---------------------------------------------------------------------------
+
 
 def build_context(
     row_paper_id: str,
@@ -154,6 +157,7 @@ def build_context(
 # Resume helpers
 # ---------------------------------------------------------------------------
 
+
 def load_processed_ids(output_path: Path) -> set[tuple[str, str, str]]:
     """Return a set of (node_id, chosen_persona, rejected_persona) tuples already written."""
     if not output_path.exists():
@@ -174,38 +178,36 @@ def load_processed_ids(output_path: Path) -> set[tuple[str, str, str]]:
 # CLI
 # ---------------------------------------------------------------------------
 
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Generate chosen hypotheses from neighbourhood context via Gemini."
     )
     parser.add_argument(
-        "--input", default="data/neighbourhood_500.csv",
-        help="Path to neighbourhood_balanced.csv (default: data/neighbourhood_balanced.csv)"
+        "--input",
+        default="data/neighbourhood_500.csv",
+        help="Path to neighbourhood_balanced.csv (default: data/neighbourhood_balanced.csv)",
     )
     parser.add_argument(
-        "--output", default="hypotheses/chosen_neighbourhood.csv",
-        help="Path to write the output CSV"
+        "--output",
+        default="hypotheses/chosen_neighbourhood.csv",
+        help="Path to write the output CSV",
     )
     parser.add_argument(
-        "--model", default="gemini-2.5-pro",
-        help="Gemini model name (default: gemini-2.5-pro)"
+        "--model", default="gemini-2.5-pro", help="Gemini model name (default: gemini-2.5-pro)"
     )
     parser.add_argument(
-        "--project-id", default=None,
-        help="GCP project ID (default: $GEMINI_PROJECT_ID_2 env var)"
+        "--project-id", default=None, help="GCP project ID (default: $GEMINI_PROJECT_ID_2 env var)"
     )
     parser.add_argument(
-        "--thinking-level", default="medium",
+        "--thinking-level",
+        default="medium",
         choices=["low", "medium", "high"],
-        help="Thinking level for reasoning models (default: medium)"
+        help="Thinking level for reasoning models (default: medium)",
     )
+    parser.add_argument("--location", default="global", help="Vertex AI location (default: global)")
     parser.add_argument(
-        "--location", default="global",
-        help="Vertex AI location (default: global)"
-    )
-    parser.add_argument(
-        "--concurrency", type=int, default=10,
-        help="Number of concurrent requests (default: 10)"
+        "--concurrency", type=int, default=10, help="Number of concurrent requests (default: 10)"
     )
     return parser.parse_args()
 
@@ -214,12 +216,15 @@ def parse_args() -> argparse.Namespace:
 # Main
 # ---------------------------------------------------------------------------
 
+
 def main() -> None:
     args = parse_args()
 
     project_id = args.project_id or os.getenv("GEMINI_PROJECT_ID_2")
     if not project_id:
-        raise EnvironmentError("GCP project ID not set. Use --project-id or set GEMINI_PROJECT_ID_2 env var.")
+        raise EnvironmentError(
+            "GCP project ID not set. Use --project-id or set GEMINI_PROJECT_ID_2 env var."
+        )
 
     input_path = PROJECT_ROOT / args.input
     output_path = PROJECT_ROOT / args.output
@@ -254,6 +259,7 @@ def main() -> None:
 
     # ── load input CSV ─────────────────────────────────────────────────────
     import pandas as pd
+
     df = pd.read_csv(input_path)
     print(f"Loaded {len(df)} rows from {input_path}")
 
@@ -276,8 +282,6 @@ def main() -> None:
     ]
     all_cols = original_cols + extra_cols
 
-
-
     write_header = not output_path.exists() or output_path.stat().st_size == 0
     out_file = output_path.open("a", encoding="utf-8", newline="")
     writer = csv.DictWriter(out_file, fieldnames=all_cols, extrasaction="ignore")
@@ -298,7 +302,11 @@ def main() -> None:
         try:
             neighbour_ids: list[str] = json.loads(row_dict["neighbours"])
         except (json.JSONDecodeError, TypeError):
-            return None, {}, f"Invalid JSON in neighbours column for node {node_id}: {row_dict.get('neighbours')}"
+            return (
+                None,
+                {},
+                f"Invalid JSON in neighbours column for node {node_id}: {row_dict.get('neighbours')}",
+            )
 
         # Fetch neighbour data from Neo4j
         try:
@@ -307,8 +315,7 @@ def main() -> None:
             return None, {}, f"Neo4j fetch failed for node {node_id}: {e}"
 
         neighbour_data = [
-            neighbour_data_map.get(nid, {"summary": "", "paper_id": nid})
-            for nid in neighbour_ids
+            neighbour_data_map.get(nid, {"summary": "", "paper_id": nid}) for nid in neighbour_ids
         ]
 
         # Build context
@@ -360,13 +367,17 @@ def main() -> None:
             out_row["chosen_evidence_grounding"] = ""
             out_row["chosen_is_answerable"] = ""
             out_row["reasoning_chosen"] = ""
-            return out_row, {
-                "prompt": 0,
-                "candidates": 0,
-                "thoughts": 0,
-                "total": 0,
-                "count": 0,
-            }, f"No response for node {node_id} after 1 retry."
+            return (
+                out_row,
+                {
+                    "prompt": 0,
+                    "candidates": 0,
+                    "thoughts": 0,
+                    "total": 0,
+                    "count": 0,
+                },
+                f"No response for node {node_id} after 1 retry.",
+            )
 
         # Parse response
         parsed = parser.parse(response, parse_as_json=True)

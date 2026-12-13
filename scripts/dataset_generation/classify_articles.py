@@ -12,15 +12,15 @@ from schemas.data_generation import PersonaClassification
 from jinja2 import Environment, FileSystemLoader, PrefixLoader
 from utils.config import CONFIG
 
-RAW_BASE_PATH = CONFIG['paths']['base_path']
+RAW_BASE_PATH = CONFIG["paths"]["base_path"]
 ABS_BASE_PATH = os.path.expanduser(RAW_BASE_PATH)
 
-PERSONAS_DIR = os.path.join(ABS_BASE_PATH, CONFIG['paths']['personas_dir'])
-PERSONAS_FILE = os.path.join(PERSONAS_DIR, CONFIG['files']['personas'])
+PERSONAS_DIR = os.path.join(ABS_BASE_PATH, CONFIG["paths"]["personas_dir"])
+PERSONAS_FILE = os.path.join(PERSONAS_DIR, CONFIG["files"]["personas"])
 
-GEN_MODEL = CONFIG['models']['generation_model']
-VLLM_BASE_URL = CONFIG['models']['vllm_api_url']
-VLLM_API_KEY = CONFIG['models']['vllm_api_key']
+GEN_MODEL = CONFIG["models"]["generation_model"]
+VLLM_BASE_URL = CONFIG["models"]["vllm_api_url"]
+VLLM_API_KEY = CONFIG["models"]["vllm_api_key"]
 
 load_dotenv(Path(__file__).resolve().parents[2] / ".env_db")
 NEO4J_URI = os.getenv("NEO4J_URI")
@@ -30,31 +30,35 @@ if not NEO4J_URI:
         raise EnvironmentError("Missing NEO4J_URI or VPS_IP in .env_db")
     NEO4J_URI = f"bolt://{vps_ip}:7687"
 
-NEO4J_USER = os.getenv("NEO4J_USER") or CONFIG['neo4j']['user']
-NEO4J_PASSWORD = os.getenv("NEO4J_PASSWORD") or CONFIG['neo4j']['password']
+NEO4J_USER = os.getenv("NEO4J_USER") or CONFIG["neo4j"]["user"]
+NEO4J_PASSWORD = os.getenv("NEO4J_PASSWORD") or CONFIG["neo4j"]["password"]
 
-SEMAPHORE_SIZE = CONFIG['inference']['semaphore_size']
-TEMPERATURE = CONFIG['inference']['temperature']
-TOP_P = CONFIG['inference']['top_p']
-MAX_TOKENS = CONFIG['inference']['max_tokens']
-TOP_K = CONFIG['inference']['top_k']
-PRESENCE_PENALTY = CONFIG['inference']['presence_penalty']
-REPETITION_PENALTY = CONFIG['inference']['repetition_penalty']
+SEMAPHORE_SIZE = CONFIG["inference"]["semaphore_size"]
+TEMPERATURE = CONFIG["inference"]["temperature"]
+TOP_P = CONFIG["inference"]["top_p"]
+MAX_TOKENS = CONFIG["inference"]["max_tokens"]
+TOP_K = CONFIG["inference"]["top_k"]
+PRESENCE_PENALTY = CONFIG["inference"]["presence_penalty"]
+REPETITION_PENALTY = CONFIG["inference"]["repetition_penalty"]
 
-ARTICLES_DIR = os.path.join(ABS_BASE_PATH, CONFIG['paths']['articles_dir'])
-NODES_FILE = os.path.join(ARTICLES_DIR, 'neo4j_sample_nodes.csv')
-REFERENCES_FILE = os.path.join(ARTICLES_DIR, 'neo4j_sample_references.csv')
-OUTPUT_FILE = os.path.join(ARTICLES_DIR, 'classifications.csv')
+ARTICLES_DIR = os.path.join(ABS_BASE_PATH, CONFIG["paths"]["articles_dir"])
+NODES_FILE = os.path.join(ARTICLES_DIR, "neo4j_sample_nodes.csv")
+REFERENCES_FILE = os.path.join(ARTICLES_DIR, "neo4j_sample_references.csv")
+OUTPUT_FILE = os.path.join(ARTICLES_DIR, "classifications.csv")
 
 client = AsyncOpenAI(
     base_url=VLLM_BASE_URL,
     api_key=VLLM_API_KEY,
 )
 
-env = Environment(loader=PrefixLoader({
-    "persona_prompts": FileSystemLoader("prompt_templates/data_generation/persona_prompts"),
-    "data_generation": FileSystemLoader("prompt_templates/data_generation/"),
-}))
+env = Environment(
+    loader=PrefixLoader(
+        {
+            "persona_prompts": FileSystemLoader("prompt_templates/data_generation/persona_prompts"),
+            "data_generation": FileSystemLoader("prompt_templates/data_generation/"),
+        }
+    )
+)
 
 system_template = env.get_template("persona_prompts/classify_system.j2")
 user_template = env.get_template("persona_prompts/classify_user.j2")
@@ -63,22 +67,22 @@ token_stats = {"input_tokens": 0, "output_tokens": 0, "total_tokens": 0, "reason
 token_lock = asyncio.Lock()
 
 CSV_FIELDNAMES = [
-    'paperId',
-    'abstract',
-    'summary',
-    'node_id',
-    'relationships',
-    'scores',
-    'reasoning',
-    'input_tokens',
-    'output_tokens',
-    'reasoning_tokens',
-    'total_tokens',
+    "paperId",
+    "abstract",
+    "summary",
+    "node_id",
+    "relationships",
+    "scores",
+    "reasoning",
+    "input_tokens",
+    "output_tokens",
+    "reasoning_tokens",
+    "total_tokens",
 ]
 
 
 def load_personas(personas_path: str):
-    with open(personas_path, 'r', encoding='utf-8') as f:
+    with open(personas_path, "r", encoding="utf-8") as f:
         return json.load(f)
 
 
@@ -89,9 +93,9 @@ def load_node_ids(nodes_path: str) -> list[str]:
     regardless of how many relationships that node has, and captures nodes
     that may have no relationships at all after the deduplication fix.
     """
-    with open(nodes_path, 'r', encoding='utf-8') as f:
+    with open(nodes_path, "r", encoding="utf-8") as f:
         reader = csv.DictReader(f)
-        return [row['node_id'] for row in reader]
+        return [row["node_id"] for row in reader]
 
 
 def load_references(references_path: str) -> dict[str, list[dict]]:
@@ -110,30 +114,34 @@ def load_references(references_path: str) -> dict[str, list[dict]]:
     """
     references: dict[str, list[dict]] = {}
 
-    with open(references_path, 'r', encoding='utf-8') as f:
+    with open(references_path, "r", encoding="utf-8") as f:
         reader = csv.DictReader(f)
         for row in reader:
-            source = row['source_node_id']
-            target = row['target_node_id']
-            rel_type = row['relationship_type']
+            source = row["source_node_id"]
+            target = row["target_node_id"]
+            rel_type = row["relationship_type"]
 
             if source not in references:
                 references[source] = []
-            references[source].append({
-                'relationship_type': rel_type,
-                'source_node_id': source,
-                'target_node_id': target,
-                'direction': 'outgoing',
-            })
+            references[source].append(
+                {
+                    "relationship_type": rel_type,
+                    "source_node_id": source,
+                    "target_node_id": target,
+                    "direction": "outgoing",
+                }
+            )
 
             if target not in references:
                 references[target] = []
-            references[target].append({
-                'relationship_type': rel_type,
-                'source_node_id': source,
-                'target_node_id': target,
-                'direction': 'incoming',
-            })
+            references[target].append(
+                {
+                    "relationship_type": rel_type,
+                    "source_node_id": source,
+                    "target_node_id": target,
+                    "direction": "incoming",
+                }
+            )
 
     return references
 
@@ -142,11 +150,11 @@ def load_processed_nodes(output_path: str) -> set[str]:
     processed = set()
     if os.path.exists(output_path):
         try:
-            with open(output_path, 'r', encoding='utf-8') as f:
+            with open(output_path, "r", encoding="utf-8") as f:
                 reader = csv.DictReader(f)
                 for row in reader:
-                    if row and row.get('node_id'):
-                        processed.add(row['node_id'])
+                    if row and row.get("node_id"):
+                        processed.add(row["node_id"])
         except Exception as e:
             print(f"Warning: could not read existing output file: {e}")
     return processed
@@ -159,23 +167,23 @@ def get_node_data(driver, node_id: str) -> dict | None:
         WHERE id(n) = $id
         RETURN n.abstract AS abstract, n.summary AS summary, n.paperId AS paperId
         """
-        params = {'id': int(node_id)}
+        params = {"id": int(node_id)}
     else:
         query = """
         MATCH (n)
         WHERE elementId(n) = $id
         RETURN n.abstract AS abstract, n.summary AS summary, n.paperId AS paperId
         """
-        params = {'id': node_id}
+        params = {"id": node_id}
 
     with driver.session() as session:
         result = session.run(query, **params)
         record = result.single()
         if record:
             return {
-                'abstract': record['abstract'],
-                'summary': record['summary'],
-                'paperId': record['paperId'],
+                "abstract": record["abstract"],
+                "summary": record["summary"],
+                "paperId": record["paperId"],
             }
         return None
 
@@ -189,7 +197,7 @@ async def process_node(
 ) -> dict:
     node_data = get_node_data(driver, node_id)
     if not node_data:
-        return {'node_id': node_id, 'error': 'Node data not found', 'status': 'failed'}
+        return {"node_id": node_id, "error": "Node data not found", "status": "failed"}
 
     shuffled_personas = personas.copy()
     random.shuffle(shuffled_personas)
@@ -235,7 +243,8 @@ async def process_node(
                 total_tokens = usage.total_tokens if usage else 0
                 reasoning_tokens = (
                     usage.output_tokens_details.reasoning_tokens
-                    if usage and usage.output_tokens_details else 0
+                    if usage and usage.output_tokens_details
+                    else 0
                 )
 
                 async with token_lock:
@@ -245,30 +254,32 @@ async def process_node(
                     token_stats["reasoning_tokens"] += reasoning_tokens
 
                 return {
-                    'paperId': node_data['paperId'],
-                    'abstract': node_data['abstract'],
-                    'summary': node_data['summary'],
-                    'node_id': node_id,
-                    'relationships': json.dumps(references),
-                    'scores': json.dumps(classification.scores),
-                    'reasoning': reasoning,
-                    'input_tokens': input_tokens,
-                    'output_tokens': output_tokens,
-                    'reasoning_tokens': reasoning_tokens,
-                    'total_tokens': total_tokens,
-                    'status': 'success',
+                    "paperId": node_data["paperId"],
+                    "abstract": node_data["abstract"],
+                    "summary": node_data["summary"],
+                    "node_id": node_id,
+                    "relationships": json.dumps(references),
+                    "scores": json.dumps(classification.scores),
+                    "reasoning": reasoning,
+                    "input_tokens": input_tokens,
+                    "output_tokens": output_tokens,
+                    "reasoning_tokens": reasoning_tokens,
+                    "total_tokens": total_tokens,
+                    "status": "success",
                 }
 
             except Exception as e:
                 if "429" in str(e) or "Resource exhausted" in str(e):
-                    wait_time = (base_delay ** attempt) + random.uniform(0, 1)
-                    print(f"\nRate limited. Retrying in {wait_time:.2f}s "
-                          f"(attempt {attempt + 1}/{max_retries})...")
+                    wait_time = (base_delay**attempt) + random.uniform(0, 1)
+                    print(
+                        f"\nRate limited. Retrying in {wait_time:.2f}s "
+                        f"(attempt {attempt + 1}/{max_retries})..."
+                    )
                     await asyncio.sleep(wait_time)
                 else:
-                    return {'node_id': node_id, 'error': str(e), 'status': 'failed'}
+                    return {"node_id": node_id, "error": str(e), "status": "failed"}
 
-        return {'node_id': node_id, 'error': 'Max retries exceeded', 'status': 'failed'}
+        return {"node_id": node_id, "error": "Max retries exceeded", "status": "failed"}
 
 
 async def main():
@@ -304,7 +315,7 @@ async def main():
     driver = GraphDatabase.driver(NEO4J_URI, auth=(NEO4J_USER, NEO4J_PASSWORD))
 
     file_exists = os.path.exists(OUTPUT_FILE)
-    csv_file = open(OUTPUT_FILE, 'a', newline='', encoding='utf-8')
+    csv_file = open(OUTPUT_FILE, "a", newline="", encoding="utf-8")
     writer = csv.DictWriter(csv_file, fieldnames=CSV_FIELDNAMES)
     if not file_exists or os.path.getsize(OUTPUT_FILE) == 0:
         writer.writeheader()
@@ -312,8 +323,7 @@ async def main():
 
     semaphore = asyncio.Semaphore(SEMAPHORE_SIZE)
     tasks = [
-        process_node(node_id, refs, driver, personas, semaphore)
-        for node_id, refs in tasks_to_run
+        process_node(node_id, refs, driver, personas, semaphore) for node_id, refs in tasks_to_run
     ]
 
     success_count = 0
@@ -322,7 +332,7 @@ async def main():
     try:
         for future in tqdm(asyncio.as_completed(tasks), total=len(tasks)):
             result = await future
-            if result['status'] == 'success':
+            if result["status"] == "success":
                 writer.writerow({k: result[k] for k in CSV_FIELDNAMES})
                 csv_file.flush()
                 success_count += 1

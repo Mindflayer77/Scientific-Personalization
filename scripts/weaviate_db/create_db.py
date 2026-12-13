@@ -3,6 +3,7 @@ import weaviate.classes as wvc
 
 client = weaviate.connect_to_local()
 
+
 def create_compressed_collection():
     if client.collections.exists("ResearchPapers"):
         client.collections.delete("ResearchPapers")

@@ -52,6 +52,7 @@ TEMPLATES_DIR = PROJECT_ROOT / "prompt_templates" / "data_generation"
 # Persona helpers
 # ---------------------------------------------------------------------------
 
+
 def load_personas(path: Path) -> dict[str, dict]:
     with path.open(encoding="utf-8") as f:
         raw = json.load(f)
@@ -63,6 +64,7 @@ def load_personas(path: Path) -> dict[str, dict]:
 # ---------------------------------------------------------------------------
 # Resume helpers
 # ---------------------------------------------------------------------------
+
 
 def load_processed_ids(output_path: Path) -> set[tuple[str, str, str]]:
     if not output_path.exists():
@@ -83,38 +85,36 @@ def load_processed_ids(output_path: Path) -> set[tuple[str, str, str]]:
 # CLI
 # ---------------------------------------------------------------------------
 
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Generate research questions for neighbourhood hypotheses via Gemini."
     )
     parser.add_argument(
-        "--input", default="hypotheses/chosen_neighbourhood.csv",
-        help="Path to the hypothesis CSV (default: hypotheses/chosen_neighbourhood.csv)"
+        "--input",
+        default="hypotheses/chosen_neighbourhood.csv",
+        help="Path to the hypothesis CSV (default: hypotheses/chosen_neighbourhood.csv)",
     )
     parser.add_argument(
-        "--output", default="hypotheses/prompts_neighbourhood.csv",
-        help="Path to write the output CSV (default: hypotheses/prompts_neighbourhood.csv)"
+        "--output",
+        default="hypotheses/prompts_neighbourhood.csv",
+        help="Path to write the output CSV (default: hypotheses/prompts_neighbourhood.csv)",
     )
     parser.add_argument(
-        "--model", default="gemini-2.5-pro",
-        help="Gemini model name (default: gemini-2.5-pro)"
+        "--model", default="gemini-2.5-pro", help="Gemini model name (default: gemini-2.5-pro)"
     )
     parser.add_argument(
-        "--project-id", default=None,
-        help="GCP project ID (default: $GEMINI_PROJECT_ID_2 env var)"
+        "--project-id", default=None, help="GCP project ID (default: $GEMINI_PROJECT_ID_2 env var)"
     )
     parser.add_argument(
-        "--thinking-level", default=None,
-        choices=[None,"low", "medium", "high"],
-        help="Thinking level for reasoning models (default: medium)"
+        "--thinking-level",
+        default=None,
+        choices=[None, "low", "medium", "high"],
+        help="Thinking level for reasoning models (default: medium)",
     )
+    parser.add_argument("--location", default="global", help="Vertex AI location (default: global)")
     parser.add_argument(
-        "--location", default="global",
-        help="Vertex AI location (default: global)"
-    )
-    parser.add_argument(
-        "--concurrency", type=int, default=10,
-        help="Number of concurrent requests (default: 10)"
+        "--concurrency", type=int, default=10, help="Number of concurrent requests (default: 10)"
     )
     return parser.parse_args()
 
@@ -122,6 +122,7 @@ def parse_args() -> argparse.Namespace:
 # ---------------------------------------------------------------------------
 # Main
 # ---------------------------------------------------------------------------
+
 
 def main() -> None:
     args = parse_args()
@@ -160,6 +161,7 @@ def main() -> None:
 
     # ── load input CSV ─────────────────────────────────────────────────────
     import pandas as pd
+
     df = pd.read_csv(input_path)
     # df = df.sample(10).reset_index(drop=True)  # TEMP: limit to 10 rows for testing
     print(f"Loaded {len(df)} rows from {input_path}")
@@ -216,7 +218,7 @@ def main() -> None:
             chosen_persona_display_name=persona["display_name"],
             chosen_persona_core_philosophy=persona["core_philosophy"],
             chosen_persona_vocabulary_markers=persona["vocabulary_markers"],
-            chosen_persona_what_i_look_for=persona['what_i_look_for'],
+            chosen_persona_what_i_look_for=persona["what_i_look_for"],
         )
 
         client = get_thread_client()
@@ -243,9 +245,17 @@ def main() -> None:
             out_row["scope_notes"] = ""
             out_row["methodology_terms_avoided"] = ""
             out_row["reasoning_prompt"] = ""
-            return out_row, {
-                "prompt": 0, "candidates": 0, "thoughts": 0, "total": 0, "count": 0,
-            }, f"No response for node {node_id} after 1 retry."
+            return (
+                out_row,
+                {
+                    "prompt": 0,
+                    "candidates": 0,
+                    "thoughts": 0,
+                    "total": 0,
+                    "count": 0,
+                },
+                f"No response for node {node_id} after 1 retry.",
+            )
 
         parsed = response_parser.parse(response, parse_as_json=True)
         ans = parsed.answer_json if isinstance(parsed.answer_json, dict) else {}

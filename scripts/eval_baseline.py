@@ -16,8 +16,7 @@ from dotenv import load_dotenv
 
 def parse_args():
     parser = argparse.ArgumentParser(description="Train Baseline personalization model")
-    parser.add_argument("--config", type=str, required=True,
-                        help="Path to YAML configuration file")
+    parser.add_argument("--config", type=str, required=True, help="Path to YAML configuration file")
     return parser.parse_args()
 
 
@@ -45,16 +44,20 @@ def main():
             sys.exit(1)
     elif provider == "gemini":
         if not config.evaluation.gemini_project_id:
-            print("ERROR: evaluation.gemini_project_id must be set in the config when using provider='gemini'")
+            print(
+                "ERROR: evaluation.gemini_project_id must be set in the config when using provider='gemini'"
+            )
             sys.exit(1)
         # Gemini uses Application Default Credentials via the google-genai SDK;
         # no explicit API key is required.
     else:
-        print(f"ERROR: Unknown judge_provider '{provider}'. Choose 'openai', 'deepseek', or 'gemini'.")
+        print(
+            f"ERROR: Unknown judge_provider '{provider}'. Choose 'openai', 'deepseek', or 'gemini'."
+        )
         sys.exit(1)
 
     evaluate(config, api_key=api_key)
-    
+
     print("\n" + "=" * 80)
     print("Evaluation completed successfully!")
     print("=" * 80)

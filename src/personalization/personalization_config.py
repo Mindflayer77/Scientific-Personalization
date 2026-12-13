@@ -11,6 +11,7 @@ import yaml
 @dataclass
 class DataBaselineConfig:
     """Baseline data configuration."""
+
     sft_train: str = "data/sft.csv"
     sft_val: str = "data/val_sft.csv"
     sft_test: str = "data/test.csv"
@@ -35,14 +36,18 @@ class DataBaselineConfig:
     def get(self, key: str, default=None):
         return getattr(self, key, default)
 
+
 @dataclass
 class DataConfig:
     """Data-related configuration."""
+
     baseline: DataBaselineConfig = field(default_factory=DataBaselineConfig)
+
 
 @dataclass
 class ModelConfig:
     """Model architecture configuration."""
+
     model_name: str = "Qwen/Qwen3-4B-Thinking-2507"
     lora_rank: int = 8
     lora_alpha: float = 16.0
@@ -50,9 +55,11 @@ class ModelConfig:
     cache_dir: str = "model_cache"
     use_unsloth: bool = True
 
+
 @dataclass
 class TrainingBaselineConfig:
     """Baseline training configuration"""
+
     strategy: str = "sft"
     adapter_path: Optional[str] = None
     cl_adapter_path: Optional[str] = None
@@ -64,10 +71,12 @@ class TrainingBaselineConfig:
 
     def get(self, key: str, default=None):
         return getattr(self, key, default)
-    
+
+
 @dataclass
 class TrainingConfig:
     """Training hyperparameters."""
+
     learning_rate: float = 1e-5
     lr_scheduler: str = "cosine"
     weight_decay: float = 1e-2
@@ -80,9 +89,11 @@ class TrainingConfig:
     seed: int = 42
     baseline: TrainingBaselineConfig = field(default_factory=TrainingBaselineConfig)
 
+
 @dataclass
 class LoggingConfig:
     """Logging and checkpointing configuration."""
+
     log_dir: str = "logs"
     checkpoint_dir: str = "checkpoints"
     save_top_k: int = 3
@@ -96,6 +107,7 @@ class LoggingConfig:
 @dataclass
 class EvaluationConfig:
     """Evaluation-specific configuration."""
+
     personalized_checkpoint: Optional[str] = None
     max_new_tokens: int = 8192
     temperature: float = 0.6
@@ -127,93 +139,95 @@ class EvaluationConfig:
     gemini_project_id: Optional[str] = None
     gemini_location: str = "global"
 
+
 @dataclass
 class PersonalizationConfig:
     """
     Main configuration class combining all sub-configurations.
-    
+
     This class can be instantiated from a YAML file or from individual parameters.
     """
+
     data: DataConfig
     model: ModelConfig
     training: TrainingConfig
     logging: LoggingConfig
     evaluation: EvaluationConfig = field(default_factory=EvaluationConfig)
-    
+
     @classmethod
-    def from_yaml(cls, yaml_path: str) -> 'PersonalizationConfig':
+    def from_yaml(cls, yaml_path: str) -> "PersonalizationConfig":
         """
         Load configuration from a YAML file.
-        
+
         Args:
             yaml_path: Path to YAML configuration file
-            
+
         Returns:
             PersonalizationConfig instance
         """
-        with open(yaml_path, 'r') as f:
+        with open(yaml_path, "r") as f:
             config_dict = yaml.safe_load(f)
 
         # Extract sub-dicts as copies so we can pop 'baseline' without mutating
-        data_dict = dict(config_dict.get('data', {}))
-        training_dict = dict(config_dict.get('training', {}))
+        data_dict = dict(config_dict.get("data", {}))
+        training_dict = dict(config_dict.get("training", {}))
 
-        data_baseline = DataBaselineConfig(**data_dict.pop('baseline', {}))
-        training_baseline = TrainingBaselineConfig(**training_dict.pop('baseline', {}))
+        data_baseline = DataBaselineConfig(**data_dict.pop("baseline", {}))
+        training_baseline = TrainingBaselineConfig(**training_dict.pop("baseline", {}))
 
         return cls(
             data=DataConfig(baseline=data_baseline, **data_dict),
-            model=ModelConfig(**config_dict.get('model', {})),
+            model=ModelConfig(**config_dict.get("model", {})),
             training=TrainingConfig(baseline=training_baseline, **training_dict),
-            logging=LoggingConfig(**config_dict.get('logging', {})),
-            evaluation=EvaluationConfig(**config_dict.get('evaluation', {}))
+            logging=LoggingConfig(**config_dict.get("logging", {})),
+            evaluation=EvaluationConfig(**config_dict.get("evaluation", {})),
         )
-    
+
     def to_yaml(self, yaml_path: str) -> None:
         """
         Save configuration to a YAML file.
-        
+
         Args:
             yaml_path: Path to save YAML configuration file
         """
         config_dict = {
-            'data': asdict(self.data),
-            'model': asdict(self.model),
-            'training': asdict(self.training),
-            'logging': asdict(self.logging),
-            'evaluation': asdict(self.evaluation)
+            "data": asdict(self.data),
+            "model": asdict(self.model),
+            "training": asdict(self.training),
+            "logging": asdict(self.logging),
+            "evaluation": asdict(self.evaluation),
         }
-        
-        with open(yaml_path, 'w') as f:
+
+        with open(yaml_path, "w") as f:
             yaml.dump(config_dict, f, default_flow_style=False, sort_keys=False)
-    
+
     def to_dict(self) -> Dict[str, Any]:
         """Convert configuration to dictionary."""
         return {
-            'data': asdict(self.data),
-            'model': asdict(self.model),
-            'training': asdict(self.training),
-            'logging': asdict(self.logging),
-            'evaluation': asdict(self.evaluation)
+            "data": asdict(self.data),
+            "model": asdict(self.model),
+            "training": asdict(self.training),
+            "logging": asdict(self.logging),
+            "evaluation": asdict(self.evaluation),
         }
-    
+
     def print_config(self) -> None:
         """Print configuration in a readable format."""
         print("=" * 80)
         print("Personalization Configuration")
         print("=" * 80)
-        
+
         sections = [
             ("Data Configuration", self.data),
             ("Model Configuration", self.model),
             ("Training Configuration", self.training),
             ("Logging Configuration", self.logging),
-            ("Evaluation Configuration", self.evaluation)
+            ("Evaluation Configuration", self.evaluation),
         ]
-        
+
         for section_name, section_config in sections:
             print(f"\n{section_name}:")
             for key, value in asdict(section_config).items():
                 print(f"  {key}: {value}")
-        
+
         print("=" * 80)

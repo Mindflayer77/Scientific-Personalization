@@ -62,18 +62,18 @@ from tqdm import tqdm
 # ---------------------------------------------------------------------------
 # Path bootstrap
 # ---------------------------------------------------------------------------
-_SCRIPT_DIR  = Path(__file__).resolve().parent
-_REPO_ROOT   = _SCRIPT_DIR.parent
-_DATA_GEN    = _REPO_ROOT / "prompt_templates" / "data_generation"
+_SCRIPT_DIR = Path(__file__).resolve().parent
+_REPO_ROOT = _SCRIPT_DIR.parent
+_DATA_GEN = _REPO_ROOT / "prompt_templates" / "data_generation"
 _SIM_TEMPLATES = _REPO_ROOT / "prompt_templates" / "simulation"
-_SRC         = _REPO_ROOT / "src"
+_SRC = _REPO_ROOT / "src"
 
 if str(_SRC) not in sys.path:
     sys.path.insert(0, str(_SRC))
 
 try:
-    from api_client.gemini_client import GeminiClient, ThinkingLevel      # noqa: E402
-    from api_client.gemini_parser import GeminiResponseParser              # noqa: E402
+    from api_client.gemini_client import GeminiClient, ThinkingLevel  # noqa: E402
+    from api_client.gemini_parser import GeminiResponseParser  # noqa: E402
 except ImportError:
     GeminiClient = None  # type: ignore[assignment]
     ThinkingLevel = Any  # type: ignore[assignment]
@@ -89,9 +89,9 @@ except ImportError:
 # Defaults
 # ---------------------------------------------------------------------------
 _PROVIDER_DEFAULTS = {
-    "gemini":   "gemini-2.5-pro",
+    "gemini": "gemini-2.5-pro",
     "deepseek": "deepseek-chat",
-    "openai":   "gpt-4o",
+    "openai": "gpt-4o",
 }
 _DEEPSEEK_BASE_URL = "https://api.deepseek.com/v1"
 
@@ -102,6 +102,7 @@ RATIONALE_COL = "rationale"
 # CLI
 # ---------------------------------------------------------------------------
 
+
 def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(
         description=(
@@ -109,53 +110,89 @@ def parse_args() -> argparse.Namespace:
             "hypothesis and write rationale to output CSV."
         )
     )
-    p.add_argument("--csv", required=True,
-                   help="Path to CL dataset CSV (e.g. hypotheses/final_3/clean/cl_data.csv).")
-    p.add_argument("--output", default=None,
-                   help="Output CSV path. Defaults to <input>_rationales.csv.")
-    p.add_argument("--provider", default="gemini",
-                   choices=["gemini", "deepseek", "openai"],
-                   help="LLM provider (default: gemini).")
-    p.add_argument("--model", default=None,
-                   help="Model override. Defaults: gemini→gemini-2.5-pro, "
-                        "deepseek→deepseek-chat, openai→gpt-4o.")
-    p.add_argument("--env-file", default=".env",
-                   help="Path to .env file with API keys (default: .env).")
-    p.add_argument("--gemini-project-id", default=None,
-                   help="GCP project ID. Required when --provider=gemini.")
-    p.add_argument("--gemini-location", default="global",
-                   help="Vertex AI location (default: global).")
-    p.add_argument("--thinking-level", default="low",
-                   choices=["low", "medium", "high"],
-                   help="Thinking effort for Gemini (default: low — rationale "
-                        "generation does not require deep reasoning).")
-    p.add_argument("--personas-path", default=None,
-                   help="Path to personas JSON file (default: personas/personas_all.json).")
-    p.add_argument("--persona-template", default=None,
-                   help="Path to persona Jinja2 template "
-                        "(default: prompt_templates/data_generation/persona_template_2.j2).")
-    p.add_argument("--system-template", default=None,
-                   help="Path to system Jinja2 template "
-                        "(default: prompt_templates/simulation/rationale_system.j2).")
-    p.add_argument("--user-template", default=None,
-                   help="Path to user Jinja2 template "
-                        "(default: prompt_templates/simulation/rationale_user.j2).")
-    p.add_argument("--sample", type=int, default=None,
-                   help="If set, randomly sample at most N rows before processing.")
-    p.add_argument("--seed", type=int, default=42,
-                   help="Random seed for sampling (default: 42).")
-    p.add_argument("--max-retries", type=int, default=3,
-                   help="Max retries per LLM call (default: 3).")
-    p.add_argument("--concurrency", type=int, default=5,
-                   help="Concurrent LLM calls (default: 5).")
-    p.add_argument("--temperature", type=float, default=0.7,
-                   help="LLM temperature for rationale generation (default: 0.7).")
+    p.add_argument(
+        "--csv",
+        required=True,
+        help="Path to CL dataset CSV (e.g. hypotheses/final_3/clean/cl_data.csv).",
+    )
+    p.add_argument(
+        "--output", default=None, help="Output CSV path. Defaults to <input>_rationales.csv."
+    )
+    p.add_argument(
+        "--provider",
+        default="gemini",
+        choices=["gemini", "deepseek", "openai"],
+        help="LLM provider (default: gemini).",
+    )
+    p.add_argument(
+        "--model",
+        default=None,
+        help="Model override. Defaults: gemini→gemini-2.5-pro, "
+        "deepseek→deepseek-chat, openai→gpt-4o.",
+    )
+    p.add_argument(
+        "--env-file", default=".env", help="Path to .env file with API keys (default: .env)."
+    )
+    p.add_argument(
+        "--gemini-project-id", default=None, help="GCP project ID. Required when --provider=gemini."
+    )
+    p.add_argument(
+        "--gemini-location", default="global", help="Vertex AI location (default: global)."
+    )
+    p.add_argument(
+        "--thinking-level",
+        default="low",
+        choices=["low", "medium", "high"],
+        help="Thinking effort for Gemini (default: low — rationale "
+        "generation does not require deep reasoning).",
+    )
+    p.add_argument(
+        "--personas-path",
+        default=None,
+        help="Path to personas JSON file (default: personas/personas_all.json).",
+    )
+    p.add_argument(
+        "--persona-template",
+        default=None,
+        help="Path to persona Jinja2 template "
+        "(default: prompt_templates/data_generation/persona_template_2.j2).",
+    )
+    p.add_argument(
+        "--system-template",
+        default=None,
+        help="Path to system Jinja2 template "
+        "(default: prompt_templates/simulation/rationale_system.j2).",
+    )
+    p.add_argument(
+        "--user-template",
+        default=None,
+        help="Path to user Jinja2 template "
+        "(default: prompt_templates/simulation/rationale_user.j2).",
+    )
+    p.add_argument(
+        "--sample",
+        type=int,
+        default=None,
+        help="If set, randomly sample at most N rows before processing.",
+    )
+    p.add_argument("--seed", type=int, default=42, help="Random seed for sampling (default: 42).")
+    p.add_argument(
+        "--max-retries", type=int, default=3, help="Max retries per LLM call (default: 3)."
+    )
+    p.add_argument("--concurrency", type=int, default=5, help="Concurrent LLM calls (default: 5).")
+    p.add_argument(
+        "--temperature",
+        type=float,
+        default=0.7,
+        help="LLM temperature for rationale generation (default: 0.7).",
+    )
     return p.parse_args()
 
 
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
+
 
 def _resolve_api_key(provider: str, env_file: str) -> str | None:
     load_dotenv(env_file)
@@ -216,7 +253,9 @@ def _first_existing(columns: list[str], candidates: list[str]) -> str | None:
     return None
 
 
-def _resolve_schema(df: pd.DataFrame, personas: dict[str, dict]) -> tuple[str, str, str, str, list[str]]:
+def _resolve_schema(
+    df: pd.DataFrame, personas: dict[str, dict]
+) -> tuple[str, str, str, str, list[str]]:
     """Resolve required persona/question/chosen/rejected columns and key columns."""
     columns = list(df.columns)
 
@@ -227,16 +266,13 @@ def _resolve_schema(df: pd.DataFrame, personas: dict[str, dict]) -> tuple[str, s
     # Validate persona values if we had to fall back to user_id.
     if persona_col == "user_id":
         vals = {
-            str(v).strip()
-            for v in df[persona_col].dropna().astype(str).tolist()
-            if str(v).strip()
+            str(v).strip() for v in df[persona_col].dropna().astype(str).tolist() if str(v).strip()
         }
         unknown = sorted([v for v in vals if v not in personas])
         if unknown:
             preview = ", ".join(unknown[:8])
             raise ValueError(
-                "Detected personas in user_id that are not present in personas file: "
-                f"{preview}"
+                f"Detected personas in user_id that are not present in personas file: {preview}"
             )
 
     question_col = _first_existing(columns, ["question"])
@@ -245,14 +281,22 @@ def _resolve_schema(df: pd.DataFrame, personas: dict[str, dict]) -> tuple[str, s
 
     chosen_col = _first_existing(columns, ["chosen_hypothesis", "chosen"])
     if chosen_col is None:
-        raise ValueError("Missing chosen hypothesis column. Expected one of: chosen_hypothesis, chosen")
+        raise ValueError(
+            "Missing chosen hypothesis column. Expected one of: chosen_hypothesis, chosen"
+        )
 
     rejected_col = _first_existing(columns, ["rejected_hypothesis", "rejected"])
     if rejected_col is None:
-        raise ValueError("Missing rejected hypothesis column. Expected one of: rejected_hypothesis, rejected")
+        raise ValueError(
+            "Missing rejected hypothesis column. Expected one of: rejected_hypothesis, rejected"
+        )
 
     # Use a robust multi-column signature for resume behavior across schemas.
-    key_cols = [col for col in ["node_id", "paper_id", persona_col, question_col, chosen_col, rejected_col] if col in columns]
+    key_cols = [
+        col
+        for col in ["node_id", "paper_id", persona_col, question_col, chosen_col, rejected_col]
+        if col in columns
+    ]
     if not key_cols:
         # Worst-case fallback should still remain stable for same input rows.
         key_cols = columns
@@ -314,15 +358,15 @@ def _call_gemini(
                 temperature=temperature,
             )
             if raw is None:
-                tqdm.write(f"  WARN  Gemini: None response (attempt {attempt+1}/{max_retries})")
+                tqdm.write(f"  WARN  Gemini: None response (attempt {attempt + 1}/{max_retries})")
                 time.sleep(5 * (attempt + 1))
                 continue
             parsed = parser.parse(raw, parse_as_json=True)
             tokens = {
-                "prompt":     getattr(parsed.usage, "prompt_tokens",     0) or 0,
+                "prompt": getattr(parsed.usage, "prompt_tokens", 0) or 0,
                 "candidates": getattr(parsed.usage, "candidates_tokens", 0) or 0,
-                "thoughts":   getattr(parsed.usage, "thoughts_tokens",   0) or 0,
-                "total":      getattr(parsed.usage, "total_tokens",      0) or 0,
+                "thoughts": getattr(parsed.usage, "thoughts_tokens", 0) or 0,
+                "total": getattr(parsed.usage, "total_tokens", 0) or 0,
             }
             data = parsed.answer_json if isinstance(parsed.answer_json, dict) else {}
             if not data:
@@ -331,15 +375,15 @@ def _call_gemini(
             if not data.get("rationale"):
                 tqdm.write(
                     f"  WARN  Gemini: missing 'rationale' in response "
-                    f"(attempt {attempt+1}/{max_retries}): {str(repr(parsed.answer))[:120]}"
+                    f"(attempt {attempt + 1}/{max_retries}): {str(repr(parsed.answer))[:120]}"
                 )
                 if attempt < max_retries - 1:
                     continue
             return data, tokens
         except Exception as e:
             if attempt < max_retries - 1:
-                tqdm.write(f"  RETRY [{attempt+1}/{max_retries}] Gemini: {e}")
-                time.sleep(2 ** attempt)
+                tqdm.write(f"  RETRY [{attempt + 1}/{max_retries}] Gemini: {e}")
+                time.sleep(2**attempt)
             else:
                 tqdm.write(f"  ERROR Gemini failed after {max_retries} attempts: {e}")
     return {}, dict(_empty_tok)
@@ -366,23 +410,23 @@ def _call_openai_compat(
                 temperature=temperature,
             )
             raw_text = (response.choices[0].message.content or "").strip()
-            usage_obj      = getattr(response, "usage", None)
-            prompt_tok     = getattr(usage_obj, "prompt_tokens",     0) or 0
+            usage_obj = getattr(response, "usage", None)
+            prompt_tok = getattr(usage_obj, "prompt_tokens", 0) or 0
             completion_tok = getattr(usage_obj, "completion_tokens", 0) or 0
-            total_tok      = getattr(usage_obj, "total_tokens",      0) or 0
-            details        = getattr(usage_obj, "completion_tokens_details", None)
-            reasoning_tok  = getattr(details,   "reasoning_tokens",  0) or 0
+            total_tok = getattr(usage_obj, "total_tokens", 0) or 0
+            details = getattr(usage_obj, "completion_tokens_details", None)
+            reasoning_tok = getattr(details, "reasoning_tokens", 0) or 0
             tokens = {
-                "prompt":     prompt_tok,
+                "prompt": prompt_tok,
                 "candidates": completion_tok - reasoning_tok,
-                "thoughts":   reasoning_tok,
-                "total":      total_tok,
+                "thoughts": reasoning_tok,
+                "total": total_tok,
             }
             data = _extract_json(raw_text)
             if not data.get("rationale"):
                 tqdm.write(
                     f"  WARN  LLM: missing 'rationale' in response "
-                    f"(attempt {attempt+1}/{max_retries}): {raw_text[:120]!r}"
+                    f"(attempt {attempt + 1}/{max_retries}): {raw_text[:120]!r}"
                 )
                 if attempt < max_retries - 1:
                     continue
@@ -391,12 +435,14 @@ def _call_openai_compat(
             err = str(e)
             is_rate = "429" in err or "rate_limit" in err.lower()
             if is_rate and attempt < max_retries - 1:
-                delay = 5.0 * (2 ** attempt) + random.uniform(0, 2)
-                tqdm.write(f"  [429] Rate-limited, retry {attempt+1}/{max_retries} in {delay:.1f}s")
+                delay = 5.0 * (2**attempt) + random.uniform(0, 2)
+                tqdm.write(
+                    f"  [429] Rate-limited, retry {attempt + 1}/{max_retries} in {delay:.1f}s"
+                )
                 time.sleep(delay)
             elif attempt < max_retries - 1:
-                tqdm.write(f"  RETRY [{attempt+1}/{max_retries}]: {e}")
-                time.sleep(2 ** attempt)
+                tqdm.write(f"  RETRY [{attempt + 1}/{max_retries}]: {e}")
+                time.sleep(2**attempt)
             else:
                 tqdm.write(f"  ERROR failed after {max_retries} attempts: {e}")
     return {}, dict(_empty_tok)
@@ -405,6 +451,7 @@ def _call_openai_compat(
 # ---------------------------------------------------------------------------
 # Per-row processing
 # ---------------------------------------------------------------------------
+
 
 def _process_row(
     row: dict,
@@ -416,7 +463,7 @@ def _process_row(
     rejected_col: str,
     sys_jinja,
     usr_jinja,
-    call_fn,            # callable(sys_msg, usr_msg) → (dict, dict)
+    call_fn,  # callable(sys_msg, usr_msg) → (dict, dict)
 ) -> dict:
     """Render prompts, call LLM, return result dict ready for CSV."""
     display_name = persona.get("display_name", row.get(persona_col, ""))
@@ -433,7 +480,7 @@ def _process_row(
 
     data, tokens = call_fn(sys_msg, usr_msg)
 
-    rationale  = data.get("rationale", "")
+    rationale = data.get("rationale", "")
     out = dict(row)
     out[RATIONALE_COL] = rationale
     out["_prompt_tokens"] = tokens.get("prompt", 0)
@@ -447,6 +494,7 @@ def _process_row(
 # Main
 # ---------------------------------------------------------------------------
 
+
 def main() -> None:
     args = parse_args()
 
@@ -458,35 +506,43 @@ def main() -> None:
         print(f"ERROR: input CSV not found: {csv_path}")
         sys.exit(1)
 
-    output_path = Path(args.output) if args.output else csv_path.with_suffix("").with_name(
-        csv_path.stem + "_rationales.csv"
+    output_path = (
+        Path(args.output)
+        if args.output
+        else csv_path.with_suffix("").with_name(csv_path.stem + "_rationales.csv")
     )
     if not output_path.is_absolute():
         output_path = _REPO_ROOT / output_path
 
-    personas_path = Path(args.personas_path) if args.personas_path else (
-        _REPO_ROOT / "personas" / "personas_all.json"
+    personas_path = (
+        Path(args.personas_path)
+        if args.personas_path
+        else (_REPO_ROOT / "personas" / "personas_all.json")
     )
     if not personas_path.exists():
         print(f"ERROR: personas file not found: {personas_path}")
         sys.exit(1)
 
-    persona_tpl_path = Path(args.persona_template) if args.persona_template else (
-        _DATA_GEN / "persona_template_2.j2"
+    persona_tpl_path = (
+        Path(args.persona_template)
+        if args.persona_template
+        else (_DATA_GEN / "persona_template_2.j2")
     )
     if not persona_tpl_path.exists():
         print(f"ERROR: persona template not found: {persona_tpl_path}")
         sys.exit(1)
 
-    system_tpl_path = Path(args.system_template) if args.system_template else (
-        _SIM_TEMPLATES / "rationale_system.j2"
+    system_tpl_path = (
+        Path(args.system_template)
+        if args.system_template
+        else (_SIM_TEMPLATES / "rationale_system.j2")
     )
     if not system_tpl_path.exists():
         print(f"ERROR: system template not found: {system_tpl_path}")
         sys.exit(1)
 
-    user_tpl_path = Path(args.user_template) if args.user_template else (
-        _SIM_TEMPLATES / "rationale_user.j2"
+    user_tpl_path = (
+        Path(args.user_template) if args.user_template else (_SIM_TEMPLATES / "rationale_user.j2")
     )
     if not user_tpl_path.exists():
         print(f"ERROR: user template not found: {user_tpl_path}")
@@ -511,7 +567,9 @@ def main() -> None:
     print(f"Loaded {len(df)} rows from {csv_path}")
 
     try:
-        persona_col, question_col, chosen_col, rejected_col, key_cols = _resolve_schema(df, personas)
+        persona_col, question_col, chosen_col, rejected_col, key_cols = _resolve_schema(
+            df, personas
+        )
     except ValueError as e:
         print(f"ERROR: {e}")
         sys.exit(1)
@@ -561,7 +619,9 @@ def main() -> None:
             )
             sys.exit(1)
         load_dotenv(args.env_file)
-        project_id = args.gemini_project_id or os.getenv("PROJECT_ID") or os.getenv("GEMINI_PROJECT_ID_2")
+        project_id = (
+            args.gemini_project_id or os.getenv("PROJECT_ID") or os.getenv("GEMINI_PROJECT_ID_2")
+        )
         if not project_id:
             print("ERROR: --gemini-project-id required (or set PROJECT_ID in .env)")
             sys.exit(1)
@@ -570,8 +630,13 @@ def main() -> None:
 
         def call_fn(sys_msg: str, usr_msg: str) -> tuple[dict, dict]:
             return _call_gemini(
-                gemini_client, model_name, thinking,
-                args.temperature, sys_msg, usr_msg, args.max_retries,
+                gemini_client,
+                model_name,
+                thinking,
+                args.temperature,
+                sys_msg,
+                usr_msg,
+                args.max_retries,
             )
     else:
         api_key = _resolve_api_key(args.provider, args.env_file)
@@ -583,8 +648,12 @@ def main() -> None:
 
         def call_fn(sys_msg: str, usr_msg: str) -> tuple[dict, dict]:
             return _call_openai_compat(
-                oa_client, model_name, args.temperature,
-                sys_msg, usr_msg, args.max_retries,
+                oa_client,
+                model_name,
+                args.temperature,
+                sys_msg,
+                usr_msg,
+                args.max_retries,
             )
 
     # ── CSV writer ────────────────────────────────────────────────────────────
@@ -654,10 +723,12 @@ def main() -> None:
 
     # ── Summary ───────────────────────────────────────────────────────────────
     print(f"\nDone. Results written to: {output_path}")
-    print(f"Token usage — prompt: {total_tokens['prompt']:,}  "
-          f"candidates: {total_tokens['candidates']:,}  "
-          f"thoughts: {total_tokens['thoughts']:,}  "
-          f"total: {total_tokens['total']:,}")
+    print(
+        f"Token usage — prompt: {total_tokens['prompt']:,}  "
+        f"candidates: {total_tokens['candidates']:,}  "
+        f"thoughts: {total_tokens['thoughts']:,}  "
+        f"total: {total_tokens['total']:,}"
+    )
 
 
 if __name__ == "__main__":

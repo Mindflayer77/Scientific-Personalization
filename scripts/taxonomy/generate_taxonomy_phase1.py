@@ -5,11 +5,11 @@ import dotenv
 from utils.config import CONFIG
 
 
-RAW_BASE_PATH = CONFIG['paths']['base_path']
+RAW_BASE_PATH = CONFIG["paths"]["base_path"]
 ABS_BASE_PATH = os.path.expanduser(RAW_BASE_PATH)
-PROMPTS_DIR = os.path.join(ABS_BASE_PATH, CONFIG['paths']['prompts_dir'])
-OUTPUT_FILE = os.path.join(PROMPTS_DIR, CONFIG['files']['taxonomy_phase1'])
-GEN_MODEL = CONFIG['models']['generation_model']
+PROMPTS_DIR = os.path.join(ABS_BASE_PATH, CONFIG["paths"]["prompts_dir"])
+OUTPUT_FILE = os.path.join(PROMPTS_DIR, CONFIG["files"]["taxonomy_phase1"])
+GEN_MODEL = CONFIG["models"]["generation_model"]
 RAW_RESPONSE_FILE = os.path.join(PROMPTS_DIR, f"{GEN_MODEL}_response.txt")
 
 
@@ -57,28 +57,24 @@ user_prompt = (
 )
 
 
-
 dotenv.load_dotenv()
-api_key = os.environ['API_KEY']
-    
+api_key = os.environ["API_KEY"]
+
 os.environ["OPENAI_API_KEY"] = api_key
-    
+
 client = OpenAI()
 
 response = client.responses.create(
-            model=GEN_MODEL, #gpt-5.1
-            reasoning={"effort": "high"},
-            input=[
-                {
-                    "role": "system",
-                    "content": system_prompt,
-                },
-                {
-                    "role": "user",
-                    "content": user_prompt
-                },
-            ],
-        )
+    model=GEN_MODEL,  # gpt-5.1
+    reasoning={"effort": "high"},
+    input=[
+        {
+            "role": "system",
+            "content": system_prompt,
+        },
+        {"role": "user", "content": user_prompt},
+    ],
+)
 
 try:
     answer = json.loads(response.output_text)
@@ -89,5 +85,3 @@ except Exception as e:
     print(f"Saving raw response to {RAW_RESPONSE_FILE}")
     with open(RAW_RESPONSE_FILE, "w") as f:
         f.write(response.output_text)
-
-    

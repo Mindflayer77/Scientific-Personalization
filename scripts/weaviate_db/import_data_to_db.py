@@ -7,10 +7,10 @@ import weaviate
 from tqdm import tqdm
 from utils.config import CONFIG
 
-RAW_BASE_PATH = CONFIG['paths']['base_path']
+RAW_BASE_PATH = CONFIG["paths"]["base_path"]
 ABS_BASE_PATH = os.path.expanduser(RAW_BASE_PATH)
 
-CHUNKS_DIR  = os.path.join(ABS_BASE_PATH, CONFIG['paths']['articles_dir'])
+CHUNKS_DIR = os.path.join(ABS_BASE_PATH, CONFIG["paths"]["articles_dir"])
 
 client = weaviate.connect_to_local()
 collection = client.collections.get("ResearchPapers")
@@ -85,7 +85,7 @@ with open(f"{CHUNKS_DIR}/05_chunks.jsonl", "r", encoding="utf-8") as f:
 
 print(f"Lookup ready. Mapped {len(chunk_lookup)} chunks.")
 
-chunk_files = [f"{CHUNKS_DIR}/07c_0{i+1}_chunks_embeddings.parquet" for i in range(4)]
+chunk_files = [f"{CHUNKS_DIR}/07c_0{i + 1}_chunks_embeddings.parquet" for i in range(4)]
 
 print(f"Importing chunks embeddings...")
 for f_path in sorted(chunk_files):
@@ -141,9 +141,7 @@ def run_import_chunks():
     gc.collect()  # Force GC after heavy loading
 
     # 2. Process small parquet files
-    files = sorted(
-        [os.path.join(small_parts_dir, f) for f in os.listdir(small_parts_dir)]
-    )
+    files = sorted([os.path.join(small_parts_dir, f) for f in os.listdir(small_parts_dir)])
 
     print(f"\nStarting import of {len(files)} small parts...")
 

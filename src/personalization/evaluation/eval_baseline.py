@@ -13,15 +13,15 @@ from personalization.evaluation.gpt_judge import judge
 
 # Paths resolved relative to this file: src/personalization/evaluation/eval_baseline.py
 _EVAL_DIR = Path(__file__).resolve().parent
-_PROJECT_ROOT = _EVAL_DIR.parents[2]          # …/pers2/Personalization
+_PROJECT_ROOT = _EVAL_DIR.parents[2]  # …/pers2/Personalization
 _TEMPLATES_DATA = _PROJECT_ROOT / "prompt_templates" / "data_generation"
 _TEMPLATES_EVAL = _PROJECT_ROOT / "prompt_templates" / "evaluation"
 
 # Evaluation modes: (name, use_few_shot_for_base, use_few_shot_for_trained)
 _EVAL_MODES = [
-    ("base_vs_trained",                    False, False),
-    ("base_few_shot_vs_trained",           True,  False),
-    ("base_few_shot_vs_trained_few_shot",  True,  True),
+    ("base_vs_trained", False, False),
+    ("base_few_shot_vs_trained", True, False),
+    ("base_few_shot_vs_trained_few_shot", True, True),
 ]
 
 
@@ -48,7 +48,7 @@ def _select_few_shot_pool(
 
     pool_indices = list(top.index) + extra_indices
     few_shot_df = val_df.loc[pool_indices].reset_index(drop=True)
-    eval_df     = val_df.drop(index=pool_indices).reset_index(drop=True)
+    eval_df = val_df.drop(index=pool_indices).reset_index(drop=True)
     return few_shot_df, eval_df
 
 
@@ -96,7 +96,9 @@ def _format_sample(
         messages = processor._format_single_inference_messages(user_id, question, context)
 
     formatted = tokenizer.apply_chat_template(
-        messages, tokenize=False, add_generation_prompt=True, 
+        messages,
+        tokenize=False,
+        add_generation_prompt=True,
         # enable_thinking=True
     )
     # formatted += "<think>\n"
@@ -119,18 +121,30 @@ def _format_sample_rationale(
     """Return (formatted_prompt_str, user_prompt_str) using rationale-aware templates."""
     if few_shot_examples:
         messages = processor._format_single_inference_few_shot_messages_rationale(
-            user_id, question, context,
-            rationale_question, rationale_chosen, rationale_rejected, rationale_train,
+            user_id,
+            question,
+            context,
+            rationale_question,
+            rationale_chosen,
+            rationale_rejected,
+            rationale_train,
             few_shot_examples,
         )
     else:
         messages = processor._format_single_inference_messages_rationale(
-            user_id, question, context,
-            rationale_question, rationale_chosen, rationale_rejected, rationale_train,
+            user_id,
+            question,
+            context,
+            rationale_question,
+            rationale_chosen,
+            rationale_rejected,
+            rationale_train,
         )
 
     formatted = tokenizer.apply_chat_template(
-        messages, tokenize=False, add_generation_prompt=True,
+        messages,
+        tokenize=False,
+        add_generation_prompt=True,
     )
     user_prompt = processor.user_prompt_template.render(query=question, context=context)
     return formatted, user_prompt
@@ -145,7 +159,7 @@ def evaluate(cfg: PersonalizationConfig, api_key: str = None):
     answer_col: str = "chosen" if use_rationale else "answer"
 
     # ── Load models ──────────────────────────────────────────────────────────
-    adapter_to_load = cfg.evaluation.personalized_checkpoint 
+    adapter_to_load = cfg.evaluation.personalized_checkpoint
     model, tokenizer, _ = BaselineFactory.get_model_and_tokenizer(cfg, adapter_to_load)
     if not train_only:
         base_model, _, _ = BaselineFactory.get_model_and_tokenizer(cfg)
@@ -162,8 +176,8 @@ def evaluate(cfg: PersonalizationConfig, api_key: str = None):
     if use_rationale:
         loader = DatasetLoader(
             cfg.data.baseline.get("rationale_dpo_train", cfg.data.baseline["dpo_train"]),
-            cfg.data.baseline.get("rationale_dpo_val",   cfg.data.baseline["dpo_val"]),
-            cfg.data.baseline.get("rationale_dpo_test",  cfg.data.baseline["dpo_test"]),
+            cfg.data.baseline.get("rationale_dpo_val", cfg.data.baseline["dpo_val"]),
+            cfg.data.baseline.get("rationale_dpo_test", cfg.data.baseline["dpo_test"]),
             cfg.data.baseline["personas_path"],
         )
     elif strategy == "sft":
@@ -204,7 +218,11 @@ def evaluate(cfg: PersonalizationConfig, api_key: str = None):
     n_few_shots = cfg.evaluation.n_few_shots if hasattr(cfg.evaluation, "n_few_shots") else 3
     few_shot_seed = cfg.training.seed if hasattr(cfg.training, "seed") else 42
     few_shots_per_user = _build_few_shot_examples(
-        few_shot_df, processor, max_per_user=n_few_shots, seed=few_shot_seed, answer_col=answer_col,
+        few_shot_df,
+        processor,
+        max_per_user=n_few_shots,
+        seed=few_shot_seed,
+        answer_col=answer_col,
     )
 
     # test_df = test_df.sample(n=10, random_state=42).reset_index(drop=True)  # TEMP: subsample for faster eval during development
@@ -213,7 +231,7 @@ def evaluate(cfg: PersonalizationConfig, api_key: str = None):
     # test_df = test_df[test_df['user_id'] == 'sota_chaser']  # TEMP: limit to 2 samples per user for faster eval during development
     print(f"Few-shot pool: {len(few_shot_df)} examples | Test set: {len(test_df)} examples")
 
-    #val_df = pd.read_csv(loader.val_path)
+    # val_df = pd.read_csv(loader.val_path)
     # n_few_shots = cfg.evaluation.n_few_shots if hasattr(cfg.evaluation, "n_few_shots") else 1
     # few_shots_per_user = _build_few_shot_examples(val_df, processor, max_per_user=n_few_shots)
 
@@ -252,23 +270,31 @@ def evaluate(cfg: PersonalizationConfig, api_key: str = None):
         if use_rationale:
             trained_prompts = [
                 _format_sample_rationale(
-                    processor, tokenizer, str(row["user_id"]), row["question"], row["context"],
-                    row["rationale_question"], row["rationale_chosen"],
-                    row["rationale_rejected"], row["rationale_train"],
+                    processor,
+                    tokenizer,
+                    str(row["user_id"]),
+                    row["question"],
+                    row["context"],
+                    row["rationale_question"],
+                    row["rationale_chosen"],
+                    row["rationale_rejected"],
+                    row["rationale_train"],
                 )[0]
                 for _, row in batch_df.iterrows()
             ]
         else:
             trained_prompts = [
-                _format_sample(processor, tokenizer, str(row["user_id"]), row["question"], row["context"])[0]
+                _format_sample(
+                    processor, tokenizer, str(row["user_id"]), row["question"], row["context"]
+                )[0]
                 for _, row in batch_df.iterrows()
             ]
         if not _first_trained_prompt_printed:
-            print("\n" + "="*60)
+            print("\n" + "=" * 60)
             print("[DEBUG] First trained-model prompt after apply_chat_template:")
-            print("="*60)
+            print("=" * 60)
             print(trained_prompts[0])
-            print("="*60 + "\n")
+            print("=" * 60 + "\n")
             _first_trained_prompt_printed = True
         _responses, _reasonings, _raws = generate_with_baseline_model(
             model=model,
@@ -299,23 +325,33 @@ def evaluate(cfg: PersonalizationConfig, api_key: str = None):
             shots = few_shots_per_user.get(uid, [])
             if use_rationale:
                 fmt, _ = _format_sample_rationale(
-                    processor, tokenizer, uid, row["question"], row["context"],
-                    row["rationale_question"], row["rationale_chosen"],
-                    row["rationale_rejected"], row["rationale_train"],
+                    processor,
+                    tokenizer,
+                    uid,
+                    row["question"],
+                    row["context"],
+                    row["rationale_question"],
+                    row["rationale_chosen"],
+                    row["rationale_rejected"],
+                    row["rationale_train"],
                     few_shot_examples=shots if shots else None,
                 )
             else:
                 fmt, _ = _format_sample(
-                    processor, tokenizer, uid, row["question"], row["context"],
+                    processor,
+                    tokenizer,
+                    uid,
+                    row["question"],
+                    row["context"],
                     few_shot_examples=shots if shots else None,
                 )
             trained_fs_prompts.append(fmt)
         if not _first_trained_fs_prompt_printed:
-            print("\n" + "="*60)
+            print("\n" + "=" * 60)
             print("[DEBUG] First trained-model prompt (few-shot) after apply_chat_template:")
-            print("="*60)
+            print("=" * 60)
             print(trained_fs_prompts[0])
-            print("="*60 + "\n")
+            print("=" * 60 + "\n")
             _first_trained_fs_prompt_printed = True
         _r, _rs, _raw = generate_with_baseline_model(
             model=model,
@@ -337,30 +373,42 @@ def evaluate(cfg: PersonalizationConfig, api_key: str = None):
         if train_only:
             # Skip base model generation — only save trained responses
             gen_columns = [
-                "user_id", "question", "context",
-                "trained_response", "trained_reasoning", "trained_raw",
-                "trained_fs_response", "trained_fs_reasoning", "trained_fs_raw",
+                "user_id",
+                "question",
+                "context",
+                "trained_response",
+                "trained_reasoning",
+                "trained_raw",
+                "trained_fs_response",
+                "trained_fs_reasoning",
+                "trained_fs_raw",
             ]
             gen_table = wandb.Table(columns=gen_columns)
             gen_results: list[dict] = []
             for i, (_, row) in enumerate(test_df.iterrows()):
                 uid = str(row["user_id"])
                 gen_table.add_data(
-                    uid, row["question"], row["context"],
-                    trained_cache_responses[i], trained_cache_reasonings[i], trained_cache_raws[i],
+                    uid,
+                    row["question"],
+                    row["context"],
+                    trained_cache_responses[i],
+                    trained_cache_reasonings[i],
+                    trained_cache_raws[i],
                     # trained_fs_cache_responses[i], trained_fs_cache_reasonings[i], trained_fs_cache_raws[i],
                 )
-                gen_results.append({
-                    "user_id":              uid,
-                    "question":             row["question"],
-                    "context":              row["context"],
-                    "trained_response":     trained_cache_responses[i],
-                    "trained_reasoning":    trained_cache_reasonings[i],
-                    "trained_raw":          trained_cache_raws[i],
-                    "trained_fs_response":  trained_fs_cache_responses[i],
-                    "trained_fs_reasoning": trained_fs_cache_reasonings[i],
-                    "trained_fs_raw":       trained_fs_cache_raws[i],
-                })
+                gen_results.append(
+                    {
+                        "user_id": uid,
+                        "question": row["question"],
+                        "context": row["context"],
+                        "trained_response": trained_cache_responses[i],
+                        "trained_reasoning": trained_cache_reasonings[i],
+                        "trained_raw": trained_cache_raws[i],
+                        "trained_fs_response": trained_fs_cache_responses[i],
+                        "trained_fs_reasoning": trained_fs_cache_reasonings[i],
+                        "trained_fs_raw": trained_fs_cache_raws[i],
+                    }
+                )
             wandb.log({"evaluation/generation_only/results_table": gen_table})
             run.summary["total_generated"] = len(gen_results)
             pd.DataFrame(gen_results).to_csv(results_csv_path, index=False)
@@ -382,23 +430,31 @@ def evaluate(cfg: PersonalizationConfig, api_key: str = None):
             if use_rationale:
                 base_prompts = [
                     _format_sample_rationale(
-                        processor, tokenizer, str(row["user_id"]), row["question"], row["context"],
-                        row["rationale_question"], row["rationale_chosen"],
-                        row["rationale_rejected"], row["rationale_train"],
+                        processor,
+                        tokenizer,
+                        str(row["user_id"]),
+                        row["question"],
+                        row["context"],
+                        row["rationale_question"],
+                        row["rationale_chosen"],
+                        row["rationale_rejected"],
+                        row["rationale_train"],
                     )[0]
                     for _, row in batch_df.iterrows()
                 ]
             else:
                 base_prompts = [
-                    _format_sample(processor, tokenizer, str(row["user_id"]), row["question"], row["context"])[0]
+                    _format_sample(
+                        processor, tokenizer, str(row["user_id"]), row["question"], row["context"]
+                    )[0]
                     for _, row in batch_df.iterrows()
                 ]
             if not _first_base_printed:
-                print("\n" + "="*60)
+                print("\n" + "=" * 60)
                 print("[DEBUG] First base-model prompt (no few-shot) after apply_chat_template:")
-                print("="*60)
+                print("=" * 60)
                 print(base_prompts[0])
-                print("="*60 + "\n")
+                print("=" * 60 + "\n")
                 _first_base_printed = True
             _r, _rs, _raw = generate_with_baseline_model(
                 model=base_model,
@@ -429,23 +485,33 @@ def evaluate(cfg: PersonalizationConfig, api_key: str = None):
                 shots = few_shots_per_user.get(uid, [])
                 if use_rationale:
                     fmt, _ = _format_sample_rationale(
-                        processor, tokenizer, uid, row["question"], row["context"],
-                        row["rationale_question"], row["rationale_chosen"],
-                        row["rationale_rejected"], row["rationale_train"],
+                        processor,
+                        tokenizer,
+                        uid,
+                        row["question"],
+                        row["context"],
+                        row["rationale_question"],
+                        row["rationale_chosen"],
+                        row["rationale_rejected"],
+                        row["rationale_train"],
                         few_shot_examples=shots if shots else None,
                     )
                 else:
                     fmt, _ = _format_sample(
-                        processor, tokenizer, uid, row["question"], row["context"],
+                        processor,
+                        tokenizer,
+                        uid,
+                        row["question"],
+                        row["context"],
                         few_shot_examples=shots if shots else None,
                     )
                 base_fs_prompts.append(fmt)
             if not _first_base_fs_printed:
-                print("\n" + "="*60)
+                print("\n" + "=" * 60)
                 print("[DEBUG] First base-model prompt (few-shot) after apply_chat_template:")
-                print("="*60)
+                print("=" * 60)
                 print(base_fs_prompts[0])
-                print("="*60 + "\n")
+                print("=" * 60 + "\n")
                 _first_base_fs_printed = True
             _r, _rs, _raw = generate_with_baseline_model(
                 model=base_model,
@@ -464,40 +530,62 @@ def evaluate(cfg: PersonalizationConfig, api_key: str = None):
 
         # ── Build table & CSV ─────────────────────────────────────────────────
         gen_columns = [
-            "user_id", "question", "context",
-            "trained_response", "trained_reasoning", "trained_raw",
-            "trained_fs_response", "trained_fs_reasoning", "trained_fs_raw",
-            "base_response", "base_reasoning", "base_raw",
-            "base_fs_response", "base_fs_reasoning", "base_fs_raw",
+            "user_id",
+            "question",
+            "context",
+            "trained_response",
+            "trained_reasoning",
+            "trained_raw",
+            "trained_fs_response",
+            "trained_fs_reasoning",
+            "trained_fs_raw",
+            "base_response",
+            "base_reasoning",
+            "base_raw",
+            "base_fs_response",
+            "base_fs_reasoning",
+            "base_fs_raw",
         ]
         gen_table = wandb.Table(columns=gen_columns)
         gen_results: list[dict] = []
         for i, (_, row) in enumerate(test_df.iterrows()):
             uid = str(row["user_id"])
             gen_table.add_data(
-                uid, row["question"], row["context"],
-                trained_cache_responses[i], trained_cache_reasonings[i], trained_cache_raws[i],
-                trained_fs_cache_responses[i], trained_fs_cache_reasonings[i], trained_fs_cache_raws[i],
-                base_cache_responses[i], base_cache_reasonings[i], base_cache_raws[i],
-                base_fs_cache_responses[i], base_fs_cache_reasonings[i], base_fs_cache_raws[i],
+                uid,
+                row["question"],
+                row["context"],
+                trained_cache_responses[i],
+                trained_cache_reasonings[i],
+                trained_cache_raws[i],
+                trained_fs_cache_responses[i],
+                trained_fs_cache_reasonings[i],
+                trained_fs_cache_raws[i],
+                base_cache_responses[i],
+                base_cache_reasonings[i],
+                base_cache_raws[i],
+                base_fs_cache_responses[i],
+                base_fs_cache_reasonings[i],
+                base_fs_cache_raws[i],
             )
-            gen_results.append({
-                "user_id":              uid,
-                "question":             row["question"],
-                "context":              row["context"],
-                "trained_response":     trained_cache_responses[i],
-                "trained_reasoning":    trained_cache_reasonings[i],
-                "trained_raw":          trained_cache_raws[i],
-                "trained_fs_response":  trained_fs_cache_responses[i],
-                "trained_fs_reasoning": trained_fs_cache_reasonings[i],
-                "trained_fs_raw":       trained_fs_cache_raws[i],
-                "base_response":        base_cache_responses[i],
-                "base_reasoning":       base_cache_reasonings[i],
-                "base_raw":             base_cache_raws[i],
-                "base_fs_response":     base_fs_cache_responses[i],
-                "base_fs_reasoning":    base_fs_cache_reasonings[i],
-                "base_fs_raw":          base_fs_cache_raws[i],
-            })
+            gen_results.append(
+                {
+                    "user_id": uid,
+                    "question": row["question"],
+                    "context": row["context"],
+                    "trained_response": trained_cache_responses[i],
+                    "trained_reasoning": trained_cache_reasonings[i],
+                    "trained_raw": trained_cache_raws[i],
+                    "trained_fs_response": trained_fs_cache_responses[i],
+                    "trained_fs_reasoning": trained_fs_cache_reasonings[i],
+                    "trained_fs_raw": trained_fs_cache_raws[i],
+                    "base_response": base_cache_responses[i],
+                    "base_reasoning": base_cache_reasonings[i],
+                    "base_raw": base_cache_raws[i],
+                    "base_fs_response": base_fs_cache_responses[i],
+                    "base_fs_reasoning": base_fs_cache_reasonings[i],
+                    "base_fs_raw": base_fs_cache_raws[i],
+                }
+            )
         wandb.log({"evaluation/generation_only/results_table": gen_table})
         run.summary["total_generated"] = len(gen_results)
         pd.DataFrame(gen_results).to_csv(results_csv_path, index=False)
@@ -510,20 +598,25 @@ def evaluate(cfg: PersonalizationConfig, api_key: str = None):
 
     # ── Main evaluation loop (two modes) ──────────────────────────────────────
     for mode_name, use_few_shot, use_few_shot_trained in _EVAL_MODES:
-        print(f"\n{'='*60}\nEvaluation mode: {mode_name}\n{'='*60}")
+        print(f"\n{'=' * 60}\nEvaluation mode: {mode_name}\n{'=' * 60}")
 
         wins = losses = ties = errors = 0
         wb_columns = [
-            "eval_mode", "user_id", "question",
-            "trained_response", "trained_reasoning", "trained_raw",
-            "base_response", "base_reasoning", "base_raw", "judgment",
+            "eval_mode",
+            "user_id",
+            "question",
+            "trained_response",
+            "trained_reasoning",
+            "trained_raw",
+            "base_response",
+            "base_reasoning",
+            "base_raw",
+            "judgment",
         ]
         results_table = wandb.Table(columns=wb_columns)
 
         _first_base_prompt_printed = False
-        for batch_start in tqdm(
-            range(0, len(test_df), batch_size), desc=f"[{mode_name}]"
-        ):
+        for batch_start in tqdm(range(0, len(test_df), batch_size), desc=f"[{mode_name}]"):
             batch_df = test_df.iloc[batch_start : batch_start + batch_size]
             batch_end = batch_start + len(batch_df)
 
@@ -532,8 +625,8 @@ def evaluate(cfg: PersonalizationConfig, api_key: str = None):
 
             for _, row in batch_df.iterrows():
                 uid = str(row["user_id"])
-                q   = row["question"]
-                c   = row["context"]
+                q = row["question"]
+                c = row["context"]
 
                 user_prompt = processor.user_prompt_template.render(query=q, context=c)
 
@@ -541,14 +634,24 @@ def evaluate(cfg: PersonalizationConfig, api_key: str = None):
                 shots = few_shots_per_user.get(uid, []) if use_few_shot else []
                 if use_rationale:
                     base_fmt, _ = _format_sample_rationale(
-                        processor, tokenizer, uid, q, c,
-                        row["rationale_question"], row["rationale_chosen"],
-                        row["rationale_rejected"], row["rationale_train"],
+                        processor,
+                        tokenizer,
+                        uid,
+                        q,
+                        c,
+                        row["rationale_question"],
+                        row["rationale_chosen"],
+                        row["rationale_rejected"],
+                        row["rationale_train"],
                         few_shot_examples=shots if shots else None,
                     )
                 else:
                     base_fmt, _ = _format_sample(
-                        processor, tokenizer, uid, q, c,
+                        processor,
+                        tokenizer,
+                        uid,
+                        q,
+                        c,
                         few_shot_examples=shots if shots else None,
                     )
 
@@ -559,22 +662,22 @@ def evaluate(cfg: PersonalizationConfig, api_key: str = None):
                 contexts.append(c)
 
             if not _first_base_prompt_printed:
-                print(f"\n" + "="*60)
+                print(f"\n" + "=" * 60)
                 print(f"[DEBUG] First base-model prompt ({mode_name}) after apply_chat_template:")
-                print("="*60)
+                print("=" * 60)
                 print(base_prompts[0])
-                print("="*60 + "\n")
+                print("=" * 60 + "\n")
                 _first_base_prompt_printed = True
 
             # Trained responses: reuse pre-generated cache (with or without few-shot)
             if use_few_shot_trained:
-                trained_responses  = trained_fs_cache_responses[batch_start:batch_end]
+                trained_responses = trained_fs_cache_responses[batch_start:batch_end]
                 trained_reasonings = trained_fs_cache_reasonings[batch_start:batch_end]
-                trained_raws       = trained_fs_cache_raws[batch_start:batch_end]
+                trained_raws = trained_fs_cache_raws[batch_start:batch_end]
             else:
-                trained_responses  = trained_cache_responses[batch_start:batch_end]
+                trained_responses = trained_cache_responses[batch_start:batch_end]
                 trained_reasonings = trained_cache_reasonings[batch_start:batch_end]
-                trained_raws       = trained_cache_raws[batch_start:batch_end]
+                trained_raws = trained_cache_raws[batch_start:batch_end]
 
             base_responses, base_reasonings, base_raws = generate_with_baseline_model(
                 model=base_model,
@@ -596,6 +699,7 @@ def evaluate(cfg: PersonalizationConfig, api_key: str = None):
                     judgment = None
                 else:
                     persona_desc = processor._build_persona_instr(uid)
+
                     # Compose judge inputs: answer only OR thinking + answer
                     def _compose(answer: str, reasoning: str) -> str:
                         if judge_use_reasoning and reasoning:
@@ -625,55 +729,71 @@ def evaluate(cfg: PersonalizationConfig, api_key: str = None):
                     errors += 1
 
                 row_result = {
-                    "eval_mode":          mode_name,
-                    "user_id":            uid,
-                    "question":           questions[i],
-                    "context":            contexts[i],
-                    "trained_response":   trained_responses[i],
-                    "trained_reasoning":  trained_reasonings[i],
-                    "trained_raw":        trained_raws[i],
-                    "base_response":      base_responses[i],
-                    "base_reasoning":     base_reasonings[i],
-                    "base_raw":           base_raws[i],
-                    "judgment":           judgment,
-                    "trained_wins":       int(judgment == "A") if judgment is not None else None,
+                    "eval_mode": mode_name,
+                    "user_id": uid,
+                    "question": questions[i],
+                    "context": contexts[i],
+                    "trained_response": trained_responses[i],
+                    "trained_reasoning": trained_reasonings[i],
+                    "trained_raw": trained_raws[i],
+                    "base_response": base_responses[i],
+                    "base_reasoning": base_reasonings[i],
+                    "base_raw": base_raws[i],
+                    "judgment": judgment,
+                    "trained_wins": int(judgment == "A") if judgment is not None else None,
                 }
                 all_results.append(row_result)
                 results_table.add_data(
-                    mode_name, uid, questions[i],
-                    trained_responses[i], trained_reasonings[i], trained_raws[i],
-                    base_responses[i], base_reasonings[i], base_raws[i], judgment,
+                    mode_name,
+                    uid,
+                    questions[i],
+                    trained_responses[i],
+                    trained_reasonings[i],
+                    trained_raws[i],
+                    base_responses[i],
+                    base_reasonings[i],
+                    base_raws[i],
+                    judgment,
                 )
 
             total_so_far = wins + losses + ties
             if not generation_only and total_so_far > 0:
-                wandb.log({
-                    f"eval/{mode_name}/running_win_rate": wins / total_so_far,
-                    f"eval/{mode_name}/wins":   wins,
-                    f"eval/{mode_name}/losses": losses,
-                    f"eval/{mode_name}/ties":   ties,
-                })
+                wandb.log(
+                    {
+                        f"eval/{mode_name}/running_win_rate": wins / total_so_far,
+                        f"eval/{mode_name}/wins": wins,
+                        f"eval/{mode_name}/losses": losses,
+                        f"eval/{mode_name}/ties": ties,
+                    }
+                )
 
-        total    = wins + losses + ties
+        total = wins + losses + ties
         win_rate = wins / total if total > 0 else 0.0
         mode_stats[mode_name] = {
-            "wins": wins, "losses": losses, "ties": ties,
-            "errors": errors, "total": total, "win_rate": win_rate,
+            "wins": wins,
+            "losses": losses,
+            "ties": ties,
+            "errors": errors,
+            "total": total,
+            "win_rate": win_rate,
         }
 
         wandb.log({f"evaluation/{mode_name}/results_table": results_table})
         if not generation_only:
-            wandb.log({
-                f"evaluation/{mode_name}/win_loss_dist": wandb.plot.bar(
-                    wandb.Table(
-                        data=[["Wins", wins], ["Losses", losses], ["Ties", ties]],
-                        columns=["label", "value"],
+            wandb.log(
+                {
+                    f"evaluation/{mode_name}/win_loss_dist": wandb.plot.bar(
+                        wandb.Table(
+                            data=[["Wins", wins], ["Losses", losses], ["Ties", ties]],
+                            columns=["label", "value"],
+                        ),
+                        "label",
+                        "value",
+                        title=f"[{mode_name}] Judgment Distribution",
                     ),
-                    "label", "value",
-                    title=f"[{mode_name}] Judgment Distribution",
-                ),
-            })
-            run.summary[f"{mode_name}/win_rate"]     = win_rate
+                }
+            )
+            run.summary[f"{mode_name}/win_rate"] = win_rate
             run.summary[f"{mode_name}/total_samples"] = total
 
     # ── Save all results to CSV ───────────────────────────────────────────────
@@ -689,10 +809,13 @@ def evaluate(cfg: PersonalizationConfig, api_key: str = None):
         total = stats["total"]
         print(f"\n  [{mode_name}]")
         print(f"  Wins (Trained):  {stats['wins']:>4}  ({wr:.1%})")
-        print(f"  Losses (Base):   {stats['losses']:>4}  ({stats['losses']/total:.1%})" if total else "")
+        print(
+            f"  Losses (Base):   {stats['losses']:>4}  ({stats['losses'] / total:.1%})"
+            if total
+            else ""
+        )
         print(f"  Ties:            {stats['ties']:>4}")
         print(f"  Errors:          {stats['errors']:>4}")
         print(f"  Total Evaluated: {total:>4}")
     print("=" * 80)
     run.finish()
-

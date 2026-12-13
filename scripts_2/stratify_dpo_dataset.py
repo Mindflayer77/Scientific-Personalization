@@ -126,7 +126,7 @@ def stratify(
 
 
 def print_stats(stats: dict) -> None:
-    print(f"\n{'='*60}")
+    print(f"\n{'=' * 60}")
     print(f"  Input rows          : {stats['total_input_rows']:,}")
     print(f"  Skipped (no persona): {stats['skipped_no_persona']:,}")
     print(f"  Chosen personas     : {stats['unique_chosen_personas']}")
@@ -144,7 +144,7 @@ def print_stats(stats: dict) -> None:
     for pair, size in sorted(stats["group_sizes_before"].items()):
         chosen, rejected = pair
         print(f"    {chosen:30s} -> {rejected:30s} : {size:,}")
-    print("="*60)
+    print("=" * 60)
 
 
 # ---------------------------------------------------------------------------
@@ -161,7 +161,7 @@ def parse_args() -> argparse.Namespace:
         type=str,
         default="data/dpo_neighbourhood_dataset.csv",
         help="Input CSV (output of build_neighbourhood_dataset.py). "
-             "Default: data/dpo_neighbourhood_dataset.csv",
+        "Default: data/dpo_neighbourhood_dataset.csv",
     )
     parser.add_argument(
         "--output",
@@ -174,7 +174,7 @@ def parse_args() -> argparse.Namespace:
         type=int,
         default=None,
         help="Optional hard cap on samples per (chosen, rejected) pair. "
-             "If omitted, uses the natural minimum group size.",
+        "If omitted, uses the natural minimum group size.",
     )
     parser.add_argument(
         "--seed",

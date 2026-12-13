@@ -77,34 +77,51 @@ TEMPLATES_DIR = PROJECT_ROOT / "prompt_templates" / "data_generation"
 # Input chosen-hypothesis columns to exclude from output
 # (replaced by freshly generated values)
 # ---------------------------------------------------------------------------
-OLD_CHOSEN_COLS: frozenset[str] = frozenset({
-    "chosen",
-    "chosen_hypothesis",
-    "chosen_falsification_criteria",
-    "chosen_persona_signature_elements",
-    "chosen_evidence_grounding",
-    "chosen_is_answerable",
-    "reasoning_chosen",
-})
+OLD_CHOSEN_COLS: frozenset[str] = frozenset(
+    {
+        "chosen",
+        "chosen_hypothesis",
+        "chosen_falsification_criteria",
+        "chosen_persona_signature_elements",
+        "chosen_evidence_grounding",
+        "chosen_is_answerable",
+        "reasoning_chosen",
+    }
+)
 
 # ---------------------------------------------------------------------------
 # Explicit output column order
 # ---------------------------------------------------------------------------
 OUTPUT_COLS = [
     # identity / meta
-    "node_id", "paper_id", "chosen_persona", "rejected_persona", "rejected_score",
-    "abstract", "summary", "scores", "neighbours",
+    "node_id",
+    "paper_id",
+    "chosen_persona",
+    "rejected_persona",
+    "rejected_score",
+    "abstract",
+    "summary",
+    "scores",
+    "neighbours",
     # shared context
-    "context", "n_articles",
+    "context",
+    "n_articles",
     # prompt
-    "question", "scope_notes",
+    "question",
+    "scope_notes",
     # chosen hypothesis (freshly generated)
-    "chosen", "chosen_falsification_criteria",
-    "chosen_persona_signature_elements", "chosen_evidence_grounding",
-    "chosen_is_answerable", "reasoning_chosen",
+    "chosen",
+    "chosen_falsification_criteria",
+    "chosen_persona_signature_elements",
+    "chosen_evidence_grounding",
+    "chosen_is_answerable",
+    "reasoning_chosen",
     # rejected hypothesis (freshly generated)
-    "rejected", "reasoning_rejected", "rejected_falsification_criteria",
-    "rejected_persona_signature_elements", "rejected_evidence_grounding",
+    "rejected",
+    "reasoning_rejected",
+    "rejected_falsification_criteria",
+    "rejected_persona_signature_elements",
+    "rejected_evidence_grounding",
     "rejected_is_answerable",
 ]
 
@@ -115,6 +132,7 @@ _PENDING = object()
 # ---------------------------------------------------------------------------
 # Persona helpers
 # ---------------------------------------------------------------------------
+
 
 def load_personas(path: Path) -> dict[str, dict]:
     with path.open(encoding="utf-8") as f:
@@ -140,6 +158,7 @@ def build_persona_text(persona: dict, template) -> str:
 # ---------------------------------------------------------------------------
 # Resume helpers
 # ---------------------------------------------------------------------------
+
 
 def load_processed_ids(output_path: Path) -> set[tuple[str, str, str]]:
     if not output_path.exists():
@@ -189,8 +208,7 @@ def sample_balanced_rows(
         )
 
     chosen_groups = {
-        p: grp.reset_index(drop=False)
-        for p, grp in df.groupby("chosen_persona", sort=False)
+        p: grp.reset_index(drop=False) for p, grp in df.groupby("chosen_persona", sort=False)
     }
     target_rejected = {p: n_per_rejected for p in sorted(df["rejected_persona"].dropna().unique())}
 
@@ -230,42 +248,45 @@ def sample_balanced_rows(
 # CLI
 # ---------------------------------------------------------------------------
 
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Generate chosen and rejected hypotheses for neighbourhood DPO pairs via Gemini."
     )
     parser.add_argument(
-        "--input", default="hypotheses/prompts_neighbourhood.csv",
-        help="Path to the prompts CSV (default: hypotheses/prompts_neighbourhood.csv)"
+        "--input",
+        default="hypotheses/prompts_neighbourhood.csv",
+        help="Path to the prompts CSV (default: hypotheses/prompts_neighbourhood.csv)",
     )
     parser.add_argument(
-        "--output", default="hypotheses/dpo_neighbourhood.csv",
-        help="Path to write the output CSV (default: hypotheses/dpo_neighbourhood.csv)"
+        "--output",
+        default="hypotheses/dpo_neighbourhood.csv",
+        help="Path to write the output CSV (default: hypotheses/dpo_neighbourhood.csv)",
     )
     parser.add_argument(
-        "--model", default="gemini-2.5-pro",
-        help="Gemini model name (default: gemini-2.5-pro)"
+        "--model", default="gemini-2.5-pro", help="Gemini model name (default: gemini-2.5-pro)"
     )
     parser.add_argument(
-        "--project-id", default=None,
-        help="GCP project ID (default: $GEMINI_PROJECT_ID_2 env var)"
+        "--project-id", default=None, help="GCP project ID (default: $GEMINI_PROJECT_ID_2 env var)"
     )
     parser.add_argument(
-        "--thinking-level", default="medium",
+        "--thinking-level",
+        default="medium",
         choices=["low", "medium", "high"],
-        help="Thinking level for reasoning models (default: medium)"
+        help="Thinking level for reasoning models (default: medium)",
+    )
+    parser.add_argument("--location", default="global", help="Vertex AI location (default: global)")
+    parser.add_argument(
+        "--concurrency",
+        type=int,
+        default=10,
+        help="Total concurrent requests split evenly between chosen and rejected (default: 10)",
     )
     parser.add_argument(
-        "--location", default="global",
-        help="Vertex AI location (default: global)"
-    )
-    parser.add_argument(
-        "--concurrency", type=int, default=10,
-        help="Total concurrent requests split evenly between chosen and rejected (default: 10)"
-    )
-    parser.add_argument(
-        "--chosen-only", action="store_true", default=False,
-        help="Generate only the chosen hypothesis; skip rejected generation (default: False)"
+        "--chosen-only",
+        action="store_true",
+        default=False,
+        help="Generate only the chosen hypothesis; skip rejected generation (default: False)",
     )
     return parser.parse_args()
 
@@ -273,6 +294,7 @@ def parse_args() -> argparse.Namespace:
 # ---------------------------------------------------------------------------
 # Main
 # ---------------------------------------------------------------------------
+
 
 def main() -> None:
     args = parse_args()
@@ -314,6 +336,7 @@ def main() -> None:
 
     # ── load input CSV ─────────────────────────────────────────────────────
     import pandas as pd
+
     df = pd.read_csv(input_path)
     # df = sample_balanced_rows(
     #     df,
@@ -322,7 +345,7 @@ def main() -> None:
     #     n_trials=3000,
     #     random_seed=23,
     # )
-    # df = df[df['chosen_persona'] == 'sota_chaser'] 
+    # df = df[df['chosen_persona'] == 'sota_chaser']
     chosen_counts = df["chosen_persona"].value_counts().sort_index().to_dict()
     rejected_counts = df["rejected_persona"].value_counts().sort_index().to_dict()
     print(f"Chosen counts per persona:   {chosen_counts}")
@@ -333,13 +356,15 @@ def main() -> None:
     # that are not in OUTPUT_COLS and not in OLD_CHOSEN_COLS, to avoid data loss.
     input_cols = list(df.columns)
     extra_input_cols = [
-        c for c in input_cols
-        if c not in set(OUTPUT_COLS) and c not in OLD_CHOSEN_COLS
+        c for c in input_cols if c not in set(OUTPUT_COLS) and c not in OLD_CHOSEN_COLS
     ]
     if args.chosen_only:
         rejected_cols = {
-            "rejected", "reasoning_rejected", "rejected_falsification_criteria",
-            "rejected_persona_signature_elements", "rejected_evidence_grounding",
+            "rejected",
+            "reasoning_rejected",
+            "rejected_falsification_criteria",
+            "rejected_persona_signature_elements",
+            "rejected_evidence_grounding",
             "rejected_is_answerable",
         }
         effective_output_cols = [c for c in OUTPUT_COLS if c not in rejected_cols]
@@ -407,12 +432,18 @@ def main() -> None:
         empty_usage = {"prompt": 0, "candidates": 0, "thoughts": 0, "total": 0, "count": 0}
 
         if not question:
-            return empty_fields, empty_usage, f"[chosen] Empty question for node {node_id}. Skipping."
+            return (
+                empty_fields,
+                empty_usage,
+                f"[chosen] Empty question for node {node_id}. Skipping.",
+            )
 
         persona = personas.get(persona_id)
         if persona is None:
-            return empty_fields, empty_usage, (
-                f"[chosen] Unknown chosen persona '{persona_id}' for node {node_id}. Skipping."
+            return (
+                empty_fields,
+                empty_usage,
+                (f"[chosen] Unknown chosen persona '{persona_id}' for node {node_id}. Skipping."),
             )
 
         persona_text = build_persona_text(persona, persona_template)
@@ -422,8 +453,10 @@ def main() -> None:
         response = _call_with_retry(get_thread_client(), system_msg, user_msg)
 
         if response is None:
-            return empty_fields, empty_usage, (
-                f"[chosen] No response for node {node_id} after 1 retry."
+            return (
+                empty_fields,
+                empty_usage,
+                (f"[chosen] No response for node {node_id} after 1 retry."),
             )
 
         parsed = response_parser.parse(response, parse_as_json=True)
@@ -474,12 +507,20 @@ def main() -> None:
         empty_usage = {"prompt": 0, "candidates": 0, "thoughts": 0, "total": 0, "count": 0}
 
         if not question:
-            return empty_fields, empty_usage, f"[rejected] Empty question for node {node_id}. Skipping."
+            return (
+                empty_fields,
+                empty_usage,
+                f"[rejected] Empty question for node {node_id}. Skipping.",
+            )
 
         persona = personas.get(persona_id)
         if persona is None:
-            return empty_fields, empty_usage, (
-                f"[rejected] Unknown rejected persona '{persona_id}' for node {node_id}. Skipping."
+            return (
+                empty_fields,
+                empty_usage,
+                (
+                    f"[rejected] Unknown rejected persona '{persona_id}' for node {node_id}. Skipping."
+                ),
             )
 
         persona_text = build_persona_text(persona, persona_template)
@@ -492,8 +533,10 @@ def main() -> None:
         response = _call_with_retry(get_thread_client(), system_msg, user_msg)
 
         if response is None:
-            return empty_fields, empty_usage, (
-                f"[rejected] No response for node {node_id} after 1 retry."
+            return (
+                empty_fields,
+                empty_usage,
+                (f"[rejected] No response for node {node_id} after 1 retry."),
             )
 
         parsed = response_parser.parse(response, parse_as_json=True)

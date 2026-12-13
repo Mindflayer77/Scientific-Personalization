@@ -10,23 +10,23 @@ import json_repair
 import random
 from utils.config import CONFIG
 
-RAW_BASE_PATH = CONFIG['paths']['base_path']
+RAW_BASE_PATH = CONFIG["paths"]["base_path"]
 ABS_BASE_PATH = os.path.expanduser(RAW_BASE_PATH)
 
-GEN_MODEL = CONFIG['models']['generation_model']
-VLLM_API_URL = CONFIG['models']['vllm_api_url']
-VLLM_API_KEY = CONFIG['models']['vllm_api_key']
+GEN_MODEL = CONFIG["models"]["generation_model"]
+VLLM_API_URL = CONFIG["models"]["vllm_api_url"]
+VLLM_API_KEY = CONFIG["models"]["vllm_api_key"]
 
-TEMPERATURE = CONFIG['inference']['temperature']
-TOP_K = CONFIG['inference']['top_k']
-TOP_P = CONFIG['inference']['top_p']
-MIN_P = CONFIG['inference']['min_p']
-MAX_TOKENS = CONFIG['inference']['max_tokens']
-SEMAPHORE_SIZE = CONFIG['inference']['semaphore_size']
+TEMPERATURE = CONFIG["inference"]["temperature"]
+TOP_K = CONFIG["inference"]["top_k"]
+TOP_P = CONFIG["inference"]["top_p"]
+MIN_P = CONFIG["inference"]["min_p"]
+MAX_TOKENS = CONFIG["inference"]["max_tokens"]
+SEMAPHORE_SIZE = CONFIG["inference"]["semaphore_size"]
 
-PROMPTS_DIR = os.path.join(ABS_BASE_PATH, CONFIG['paths']['prompts_dir'])
-INPUT_FILE = os.path.join(PROMPTS_DIR, CONFIG['files']['taxonomy_phase1'])
-OUTPUT_FILE = os.path.join(PROMPTS_DIR, CONFIG['files']['taxonomy_phase2'])
+PROMPTS_DIR = os.path.join(ABS_BASE_PATH, CONFIG["paths"]["prompts_dir"])
+INPUT_FILE = os.path.join(PROMPTS_DIR, CONFIG["files"]["taxonomy_phase1"])
+OUTPUT_FILE = os.path.join(PROMPTS_DIR, CONFIG["files"]["taxonomy_phase2"])
 
 system_prompt_text = """
     You are a specialized Professor and Curriculum Designer at a top-tier research institute.
@@ -81,17 +81,16 @@ user_prompt_text = """
     Generate json now:
 """
 
-prompt_template = ChatPromptTemplate.from_messages([
-    ("system", system_prompt_text),
-    ("user", user_prompt_text)
-])
+prompt_template = ChatPromptTemplate.from_messages(
+    [("system", system_prompt_text), ("user", user_prompt_text)]
+)
 
 
 # llm_generator = ChatOpenAI(
-#     model=GEN_MODEL, 
-#     openai_api_base=VLLM_API_URL, 
+#     model=GEN_MODEL,
+#     openai_api_base=VLLM_API_URL,
 #     openai_api_key=VLLM_API_KEY,
-#     max_tokens=MAX_TOKENS, 
+#     max_tokens=MAX_TOKENS,
 #     # temperature=TEMPERATURE,
 #     # top_p=TOP_P,
 #     extra_body={
@@ -102,26 +101,23 @@ prompt_template = ChatPromptTemplate.from_messages([
 # )
 
 llm_generator = ChatGoogleGenerativeAI(
-    model=GEN_MODEL, 
-    # openai_api_base=VLLM_API_URL, 
+    model=GEN_MODEL,
+    # openai_api_base=VLLM_API_URL,
     api_key=VLLM_API_KEY,
-    max_tokens=MAX_TOKENS, 
+    max_tokens=MAX_TOKENS,
     temperature=TEMPERATURE,
     # top_p=TOP_P,
     thinking_level="high",
 )
 
-async def process_discipline(item: Dict, semaphore: asyncio.Semaphore) -> Dict:
-    
-    discipline = item['discipline']
-    subfield = item['subfield']
-    field = item['field']
 
-    inputs = {
-        "DISCIPLINE": discipline,
-        "SUBFIELD": subfield,
-        "FIELD": field
-    }
+async def process_discipline(item: Dict, semaphore: asyncio.Semaphore) -> Dict:
+
+    discipline = item["discipline"]
+    subfield = item["subfield"]
+    field = item["field"]
+
+    inputs = {"DISCIPLINE": discipline, "SUBFIELD": subfield, "FIELD": field}
 
     max_retries = 3
     base_delay = 2
@@ -131,7 +127,7 @@ async def process_discipline(item: Dict, semaphore: asyncio.Semaphore) -> Dict:
             try:
                 response = await (prompt_template | llm_generator).ainvoke(inputs)
                 parsed_data = json_repair.loads(response.text)
-                
+
                 subjects_list = []
                 if isinstance(parsed_data, dict):
                     subjects_list = parsed_data.get("subjects", [])
@@ -146,19 +142,24 @@ async def process_discipline(item: Dict, semaphore: asyncio.Semaphore) -> Dict:
                     "subfield": subfield,
                     "field": field,
                     "subjects": subjects_list,
-                    "status": "success"
+                    "status": "success",
                 }
 
             except Exception as e:
                 # Check if it's a rate limit error (usually 429)
                 if "429" in str(e) or "Resource exhausted" in str(e):
-                    wait_time = (base_delay ** attempt) + random.uniform(0, 1)
+                    wait_time = (base_delay**attempt) + random.uniform(0, 1)
                     print(f"Rate limited. Retrying in {wait_time:.2f}s...")
                     await asyncio.sleep(wait_time)
                 else:
-                    return {"discipline": item['discipline'], "error": str(e), "status": "failed"}
-        
-        return {"discipline": item['discipline'], "error": "Max retries exceeded", "status": "failed"}
+                    return {"discipline": item["discipline"], "error": str(e), "status": "failed"}
+
+        return {
+            "discipline": item["discipline"],
+            "error": "Max retries exceeded",
+            "status": "failed",
+        }
+
 
 async def main():
     print(f"Loading Input Taxonomy: {INPUT_FILE}")
@@ -171,28 +172,26 @@ async def main():
 
     work_queue = []
     for field in taxonomy_data:
-        field_name = field.get('Field')
-        for subfield in field.get('Sub-fields', []):
-            subfield_name = subfield.get('Name')
-            for discipline in subfield.get('Disciplines', []):
-                work_queue.append({
-                    "field": field_name,
-                    "subfield": subfield_name,
-                    "discipline": discipline
-                })
+        field_name = field.get("Field")
+        for subfield in field.get("Sub-fields", []):
+            subfield_name = subfield.get("Name")
+            for discipline in subfield.get("Disciplines", []):
+                work_queue.append(
+                    {"field": field_name, "subfield": subfield_name, "discipline": discipline}
+                )
 
     done_disciplines = set()
     if os.path.exists(OUTPUT_FILE):
-        with open(OUTPUT_FILE, 'r', encoding='utf-8') as f:
+        with open(OUTPUT_FILE, "r", encoding="utf-8") as f:
             for line in f:
                 try:
                     data = json.loads(line)
-                    if data.get('discipline'):
-                        done_disciplines.add(data['discipline'])
+                    if data.get("discipline"):
+                        done_disciplines.add(data["discipline"])
                 except json.JSONDecodeError:
                     continue
-    
-    tasks_to_run = [item for item in work_queue if item['discipline'] not in done_disciplines]
+
+    tasks_to_run = [item for item in work_queue if item["discipline"] not in done_disciplines]
     print(f"Total Disciplines: {len(work_queue)}")
     print(f"Already Done: {len(done_disciplines)}")
     print(f"Remaining to Process: {len(tasks_to_run)}")
@@ -202,18 +201,17 @@ async def main():
         return
 
     semaphore = asyncio.Semaphore(SEMAPHORE_SIZE)
-    
+
     success_count = 0
     fail_count = 0
 
-    with open(OUTPUT_FILE, 'a', encoding='utf-8') as f_out:
-        
+    with open(OUTPUT_FILE, "a", encoding="utf-8") as f_out:
         tasks = [process_discipline(item, semaphore) for item in tasks_to_run]
-        
+
         for future in tqdm(asyncio.as_completed(tasks), total=len(tasks)):
             result = await future
-            
-            if result['status'] == 'success':
+
+            if result["status"] == "success":
                 f_out.write(json.dumps(result) + "\n")
                 f_out.flush()
                 success_count += 1
@@ -227,6 +225,7 @@ async def main():
     print(f"  Successful:      {success_count}")
     print(f"  Failed:          {fail_count}")
     print("-" * 30)
+
 
 if __name__ == "__main__":
     try:

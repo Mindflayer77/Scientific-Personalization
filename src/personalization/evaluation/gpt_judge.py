@@ -76,7 +76,7 @@ def judge_with_openai_compatible(
     client = openai.OpenAI(**client_kwargs)
 
     randomize_order = random.choice([True, False])
-    first_response  = response_b if randomize_order else response_a
+    first_response = response_b if randomize_order else response_a
     second_response = response_a if randomize_order else response_b
 
     judge_prompt = _build_judge_prompt(
@@ -94,7 +94,7 @@ def judge_with_openai_compatible(
         except Exception as e:
             print(f"API error (attempt {attempt + 1}/{max_retries}): {e}")
             if attempt < max_retries - 1:
-                time.sleep(2 ** attempt)
+                time.sleep(2**attempt)
             else:
                 return None
     return None
@@ -119,7 +119,7 @@ def judge_with_gemini(
     parser = GeminiResponseParser()
 
     randomize_order = random.choice([True, False])
-    first_response  = response_b if randomize_order else response_a
+    first_response = response_b if randomize_order else response_a
     second_response = response_a if randomize_order else response_b
 
     judge_prompt = _build_judge_prompt(
@@ -143,7 +143,7 @@ def judge_with_gemini(
         except Exception as e:
             print(f"Gemini API error (attempt {attempt + 1}/{max_retries}): {e}")
             if attempt < max_retries - 1:
-                time.sleep(2 ** attempt)
+                time.sleep(2**attempt)
             else:
                 return None
     return None
@@ -219,12 +219,15 @@ def judge(
             judge_template=judge_template,
         )
     else:
-        raise ValueError(f"Unknown judge provider: {provider!r}. Choose 'openai', 'deepseek', or 'gemini'.")
+        raise ValueError(
+            f"Unknown judge provider: {provider!r}. Choose 'openai', 'deepseek', or 'gemini'."
+        )
 
 
 # ---------------------------------------------------------------------------
 # Legacy shim – keeps existing callers working unchanged
 # ---------------------------------------------------------------------------
+
 
 def judge_with_gpt(
     prompt: str,
@@ -286,7 +289,7 @@ def judge_with_llm(
         when the model returned only a bare verdict).
     """
     randomize_order = random.choice([True, False])
-    first_response  = response_b if randomize_order else response_a
+    first_response = response_b if randomize_order else response_a
     second_response = response_a if randomize_order else response_b
 
     user_msg = user_tpl.render(
@@ -308,7 +311,7 @@ def judge_with_llm(
                 model=model_name,
                 messages=[
                     {"role": "system", "content": system},
-                    {"role": "user",   "content": user},
+                    {"role": "user", "content": user},
                 ],
             )
             return resp.choices[0].message.content or ""
@@ -318,13 +321,14 @@ def judge_with_llm(
                 model=model_name,
                 messages=[
                     {"role": "system", "content": system},
-                    {"role": "user",   "content": user},
+                    {"role": "user", "content": user},
                 ],
             )
             return resp.choices[0].message.content or ""
         elif provider == "gemini":
             from personalization.api_client.gemini_client import GeminiClient
             from personalization.api_client.gemini_parser import GeminiResponseParser
+
             client = GeminiClient(project_id=api_key, location=gemini_location)
             parser = GeminiResponseParser()
             raw = client.query(model=model_name, system_message=system, user_message=user)
@@ -339,11 +343,11 @@ def judge_with_llm(
             # Try JSON parse first ({"winner": "A", "justification": "..."})
             try:
                 clean = re.sub(r"```(?:json)?\s*|\s*```", "", raw).strip()
-                data  = json.loads(clean)
-                winner        = str(data.get("winner", "")).strip().upper()
+                data = json.loads(clean)
+                winner = str(data.get("winner", "")).strip().upper()
                 justification = str(data.get("justification", ""))
             except (json.JSONDecodeError, AttributeError):
-                winner        = raw.strip().upper()
+                winner = raw.strip().upper()
                 justification = ""
 
             if winner == "A":
@@ -360,6 +364,6 @@ def judge_with_llm(
         except Exception as e:
             print(f"API error (attempt {attempt + 1}/{max_retries}): {e}")
             if attempt < max_retries - 1:
-                time.sleep(2 ** attempt)
+                time.sleep(2**attempt)
 
     return None, ""

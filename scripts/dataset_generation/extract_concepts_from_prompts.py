@@ -10,57 +10,61 @@ from jinja2 import Environment, FileSystemLoader, PrefixLoader
 from utils.config import CONFIG
 
 
-RAW_BASE_PATH = CONFIG['paths']['base_path']
+RAW_BASE_PATH = CONFIG["paths"]["base_path"]
 ABS_BASE_PATH = os.path.expanduser(RAW_BASE_PATH)
 
-GEN_MODEL     = CONFIG['models']['generation_model']
-VLLM_BASE_URL = CONFIG['models']['vllm_api_url']
-VLLM_API_KEY  = CONFIG['models']['vllm_api_key']
+GEN_MODEL = CONFIG["models"]["generation_model"]
+VLLM_BASE_URL = CONFIG["models"]["vllm_api_url"]
+VLLM_API_KEY = CONFIG["models"]["vllm_api_key"]
 
-SEMAPHORE_SIZE     = CONFIG['inference']['semaphore_size']
-TEMPERATURE        = CONFIG['inference']['temperature']
-TOP_P              = CONFIG['inference']['top_p']
-MAX_TOKENS         = CONFIG['inference']['max_tokens']
-TOP_K              = CONFIG['inference']['top_k']
-PRESENCE_PENALTY   = CONFIG['inference']['presence_penalty']
-REPETITION_PENALTY = CONFIG['inference']['repetition_penalty']
+SEMAPHORE_SIZE = CONFIG["inference"]["semaphore_size"]
+TEMPERATURE = CONFIG["inference"]["temperature"]
+TOP_P = CONFIG["inference"]["top_p"]
+MAX_TOKENS = CONFIG["inference"]["max_tokens"]
+TOP_K = CONFIG["inference"]["top_k"]
+PRESENCE_PENALTY = CONFIG["inference"]["presence_penalty"]
+REPETITION_PENALTY = CONFIG["inference"]["repetition_penalty"]
 
-PROMPTS_DIR   = os.path.join(ABS_BASE_PATH, CONFIG['paths']['prompts_dir'])
-PROMPTS_FILE  = os.path.join(PROMPTS_DIR, CONFIG['files']['prompts'])
-CONCEPTS_FILE = os.path.join(PROMPTS_DIR, CONFIG['files']['concepts'])
+PROMPTS_DIR = os.path.join(ABS_BASE_PATH, CONFIG["paths"]["prompts_dir"])
+PROMPTS_FILE = os.path.join(PROMPTS_DIR, CONFIG["files"]["prompts"])
+CONCEPTS_FILE = os.path.join(PROMPTS_DIR, CONFIG["files"]["concepts"])
 
 client = AsyncOpenAI(
     base_url=VLLM_BASE_URL,
     api_key=VLLM_API_KEY,
 )
 
-env = Environment(loader=PrefixLoader({
-    "concept_extraction": FileSystemLoader(
-        "prompt_templates/data_generation/prompt_concept_extraction/"
-    ),
-}))
+env = Environment(
+    loader=PrefixLoader(
+        {
+            "concept_extraction": FileSystemLoader(
+                "prompt_templates/data_generation/prompt_concept_extraction/"
+            ),
+        }
+    )
+)
 
 system_template = env.get_template("concept_extraction/system.j2")
-user_template   = env.get_template("concept_extraction/user.j2")
+user_template = env.get_template("concept_extraction/user.j2")
 
 CSV_FIELDNAMES = [
-    'pair_id',
-    'initial_node',
-    'neighbor_node',
-    'initial_persona',
-    'target_persona',
-    'initial_persona_score',
-    'target_persona_score',
-    'relationship_type',
-    'chosen_prompt',
-    'chosen_concepts',
-    'chosen_reasoning',
-    'chosen_abstract',
-    'chosen_summary',
-    'chosen_paper_id',
-    'initial_scores',
-    'neighbor_scores',
-    'synthetic',
+    "pair_id",
+    "initial_node",
+    "neighbor_node",
+    "initial_persona",
+    "target_persona",
+    "initial_persona_score",
+    "target_persona_score",
+    "relationship_type",
+    "chosen_prompt",
+    "chosen_concepts",
+    "chosen_reasoning",
+    "chosen_abstract",
+    "chosen_summary",
+    "chosen_paper_id",
+    "initial_scores",
+    "neighbor_scores",
+    "synthetic",
 ]
 
 
@@ -68,7 +72,7 @@ def load_pairs(pairs_path: str) -> list[dict]:
     """Load all rows from the DPO prompts CSV."""
     if not os.path.exists(pairs_path):
         raise FileNotFoundError(f"Prompts file not found at: {pairs_path}")
-    with open(pairs_path, 'r', encoding='utf-8') as f:
+    with open(pairs_path, "r", encoding="utf-8") as f:
         return list(csv.DictReader(f))
 
 
@@ -77,10 +81,10 @@ def load_completed_pairs(output_file: str) -> set[str]:
     done: set[str] = set()
     if not os.path.exists(output_file):
         return done
-    with open(output_file, 'r', encoding='utf-8') as f:
+    with open(output_file, "r", encoding="utf-8") as f:
         for row in csv.DictReader(f):
-            if row.get('pair_id'):
-                done.add(row['pair_id'])
+            if row.get("pair_id"):
+                done.add(row["pair_id"])
     return done
 
 
@@ -101,7 +105,7 @@ async def extract_concepts(prompt_text: str, cache: dict, semaphore: asyncio.Sem
         return cache[prompt_text]
 
     max_retries = 3
-    base_delay  = 2
+    base_delay = 2
 
     async with semaphore:
         for attempt in range(max_retries):
@@ -133,20 +137,21 @@ async def extract_concepts(prompt_text: str, cache: dict, semaphore: asyncio.Sem
                 concepts = ExtractedConcepts.model_validate_json(answer)
 
                 usage = response.usage
-                prompt_tokens    = usage.input_tokens if usage else 0
+                prompt_tokens = usage.input_tokens if usage else 0
                 reasoning_tokens = (
                     usage.output_tokens_details.reasoning_tokens
-                    if usage and usage.output_tokens_details else 0
+                    if usage and usage.output_tokens_details
+                    else 0
                 )
                 completion_tokens = (usage.output_tokens - reasoning_tokens) if usage else 0
 
                 result = {
-                    'concepts':           to_json_list(concepts.core_concepts),
-                    'reasoning':          reasoning,
-                    'prompt_tokens':      prompt_tokens,
-                    'completion_tokens':  completion_tokens,
-                    'reasoning_tokens':   reasoning_tokens,
-                    'status':             'success',
+                    "concepts": to_json_list(concepts.core_concepts),
+                    "reasoning": reasoning,
+                    "prompt_tokens": prompt_tokens,
+                    "completion_tokens": completion_tokens,
+                    "reasoning_tokens": reasoning_tokens,
+                    "status": "success",
                 }
                 cache[prompt_text] = result
                 return result
@@ -154,54 +159,54 @@ async def extract_concepts(prompt_text: str, cache: dict, semaphore: asyncio.Sem
             except Exception as e:
                 err_str = str(e)
                 if "429" in err_str or "rate limit" in err_str.lower():
-                    wait_time = (base_delay ** attempt) + random.uniform(0, 1)
+                    wait_time = (base_delay**attempt) + random.uniform(0, 1)
                     print(
                         f"\nRate limited. Retrying in {wait_time:.2f}s "
                         f"(attempt {attempt + 1}/{max_retries})..."
                     )
                     await asyncio.sleep(wait_time)
                 else:
-                    return {'error': err_str, 'status': 'failed'}
+                    return {"error": err_str, "status": "failed"}
 
-        return {'error': 'Max retries exceeded', 'status': 'failed'}
+        return {"error": "Max retries exceeded", "status": "failed"}
 
 
 async def process_pair(pair: dict, cache: dict, semaphore: asyncio.Semaphore) -> dict:
     """
     Process one pair: extract concepts for the chosen prompt.
     """
-    chosen_result = await extract_concepts(pair['chosen_prompt'], cache, semaphore)
+    chosen_result = await extract_concepts(pair["chosen_prompt"], cache, semaphore)
 
-    if chosen_result.get('status') == 'failed':
+    if chosen_result.get("status") == "failed":
         return {
-            'initial_node':  pair['initial_node'],
-            'neighbor_node': pair['neighbor_node'],
-            'error':         chosen_result.get('error'),
-            'status':        'failed',
+            "initial_node": pair["initial_node"],
+            "neighbor_node": pair["neighbor_node"],
+            "error": chosen_result.get("error"),
+            "status": "failed",
         }
 
     return {
-        'pair_id':                  pair.get('pair_id', ''),
-        'initial_node':             pair['initial_node'],
-        'neighbor_node':            pair['neighbor_node'],
-        'initial_persona':          pair['initial_persona'],
-        'target_persona':           pair['target_persona'],
-        'initial_persona_score':    pair.get('initial_persona_score', ''),
-        'target_persona_score':     pair.get('target_persona_score', ''),
-        'relationship_type':        pair['relationship_type'],
-        'chosen_prompt':            pair['chosen_prompt'],
-        'chosen_concepts':          chosen_result['concepts'],
-        'chosen_reasoning':         chosen_result['reasoning'],
-        'chosen_abstract':          pair['chosen_abstract'],
-        'chosen_summary':           pair['chosen_summary'],
-        'chosen_paper_id':          pair['chosen_paper_id'],
-        'initial_scores':           pair.get('initial_scores', ''),
-        'neighbor_scores':          pair.get('neighbor_scores', ''),
-        'synthetic':                pair['synthetic'],
-        'chosen_prompt_tokens':     chosen_result['prompt_tokens'],
-        'chosen_completion_tokens': chosen_result['completion_tokens'],
-        'chosen_reasoning_tokens':  chosen_result['reasoning_tokens'],
-        'status':                   'success',
+        "pair_id": pair.get("pair_id", ""),
+        "initial_node": pair["initial_node"],
+        "neighbor_node": pair["neighbor_node"],
+        "initial_persona": pair["initial_persona"],
+        "target_persona": pair["target_persona"],
+        "initial_persona_score": pair.get("initial_persona_score", ""),
+        "target_persona_score": pair.get("target_persona_score", ""),
+        "relationship_type": pair["relationship_type"],
+        "chosen_prompt": pair["chosen_prompt"],
+        "chosen_concepts": chosen_result["concepts"],
+        "chosen_reasoning": chosen_result["reasoning"],
+        "chosen_abstract": pair["chosen_abstract"],
+        "chosen_summary": pair["chosen_summary"],
+        "chosen_paper_id": pair["chosen_paper_id"],
+        "initial_scores": pair.get("initial_scores", ""),
+        "neighbor_scores": pair.get("neighbor_scores", ""),
+        "synthetic": pair["synthetic"],
+        "chosen_prompt_tokens": chosen_result["prompt_tokens"],
+        "chosen_completion_tokens": chosen_result["completion_tokens"],
+        "chosen_reasoning_tokens": chosen_result["reasoning_tokens"],
+        "status": "success",
     }
 
 
@@ -216,12 +221,9 @@ async def main():
     done_pairs = load_completed_pairs(CONCEPTS_FILE)
     print(f"Already completed    : {len(done_pairs)}")
 
-    pairs_to_run = [
-        row for row in all_pairs
-        if row.get('pair_id') not in done_pairs
-    ]
+    pairs_to_run = [row for row in all_pairs if row.get("pair_id") not in done_pairs]
     # pairs_to_run = random.sample(pairs_to_run, min(50, len(pairs_to_run)))
-     
+
     print(f"Remaining to run     : {len(pairs_to_run)}")
 
     if not pairs_to_run:
@@ -229,34 +231,34 @@ async def main():
         return
 
     file_exists = os.path.exists(CONCEPTS_FILE)
-    csv_file    = open(CONCEPTS_FILE, 'a', newline='', encoding='utf-8')
-    writer      = csv.DictWriter(csv_file, fieldnames=CSV_FIELDNAMES)
+    csv_file = open(CONCEPTS_FILE, "a", newline="", encoding="utf-8")
+    writer = csv.DictWriter(csv_file, fieldnames=CSV_FIELDNAMES)
 
     if not file_exists or os.path.getsize(CONCEPTS_FILE) == 0:
         writer.writeheader()
         csv_file.flush()
 
-    semaphore     = asyncio.Semaphore(SEMAPHORE_SIZE)
+    semaphore = asyncio.Semaphore(SEMAPHORE_SIZE)
     concepts_cache: dict = {}
     tasks = [process_pair(row, concepts_cache, semaphore) for row in pairs_to_run]
 
-    success_count    = 0
-    fail_count       = 0
+    success_count = 0
+    fail_count = 0
     total_prompt_tok = 0
-    total_comp_tok   = 0
+    total_comp_tok = 0
     total_reason_tok = 0
 
     try:
         for future in tqdm(asyncio.as_completed(tasks), total=len(tasks)):
             result = await future
 
-            if result['status'] == 'success':
+            if result["status"] == "success":
                 writer.writerow({k: result[k] for k in CSV_FIELDNAMES})
                 csv_file.flush()
-                success_count    += 1
-                total_prompt_tok += result['chosen_prompt_tokens']     or 0
-                total_comp_tok   += result['chosen_completion_tokens'] or 0
-                total_reason_tok += result['chosen_reasoning_tokens']  or 0
+                success_count += 1
+                total_prompt_tok += result["chosen_prompt_tokens"] or 0
+                total_comp_tok += result["chosen_completion_tokens"] or 0
+                total_reason_tok += result["chosen_reasoning_tokens"] or 0
             else:
                 print(
                     f"\nFailed  initial={result.get('initial_node')}  "

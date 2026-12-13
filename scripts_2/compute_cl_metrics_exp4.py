@@ -38,6 +38,7 @@ import os
 import numpy as np
 import pandas as pd
 import matplotlib
+
 matplotlib.use("Agg")
 from scipy.stats import mannwhitneyu
 import matplotlib.pyplot as plt
@@ -46,14 +47,22 @@ import matplotlib.patches as mpatches
 # ── paths ─────────────────────────────────────────────────────────────────────
 EXP_DIR = os.path.join(
     os.path.dirname(__file__),
-    "..", "hypotheses", "final_3", "experiment_4",
+    "..",
+    "hypotheses",
+    "final_3",
+    "experiment_4",
 )
 OUT_DIR = EXP_DIR
 os.makedirs(OUT_DIR, exist_ok=True)
 
 # ── persona catalogue (fixed row order in every matrix) ──────────────────────
-PERSONA_ORDER  = ["domain_expert", "data_engineer", "rigorous_skeptic",
-                   "efficient_compute", "sota_chaser"]
+PERSONA_ORDER = [
+    "domain_expert",
+    "data_engineer",
+    "rigorous_skeptic",
+    "efficient_compute",
+    "sota_chaser",
+]
 PERSONA_LABELS = ["A", "B", "C", "D", "E"]
 T = 5  # number of tasks
 
@@ -62,15 +71,15 @@ SCORE_MIN, SCORE_MAX = 0.0, 3.0
 
 METRICS = {
     "Persona Adherence": "trained_persona_adherence_score",
-    "Groundedness":      "trained_groundedness_score",
-    "Relevancy":         "trained_relevancy_score",
+    "Groundedness": "trained_groundedness_score",
+    "Relevancy": "trained_relevancy_score",
 }
 
 # Polish display names for plot titles / axis labels
 METRIC_NAMES_PL = {
     "Persona Adherence": "Zgodność z personą",
-    "Groundedness":      "Ugruntowanie",
-    "Relevancy":         "Trafność",
+    "Groundedness": "Ugruntowanie",
+    "Relevancy": "Trafność",
 }
 
 # ── permutation definitions ───────────────────────────────────────────────────
@@ -82,7 +91,7 @@ PERMUTATIONS = [
         "caption": "P1: A→B→C→D→E",
         "subdir": "perm1",
         # persona index trained at each step 1..T
-        "training_order": [0, 1, 2, 3, 4],   # A,B,C,D,E
+        "training_order": [0, 1, 2, 3, 4],  # A,B,C,D,E
         "step_files": {
             0: "judged-generate-dpo-llama3.2-3B-full-gemma.csv",
             1: "judged-generate-cl-domain-llama3.2-3B-full-gemma.csv",
@@ -102,11 +111,11 @@ PERMUTATIONS = [
         "training_order": [4, 3, 2, 1, 0],
         "step_files": {
             0: "judged-generate-dpo-llama3.2-3B-full-gemma.csv",
-            1: "judged-generate-cl-sota-llama3.2-3B-full-gemma.csv",   # after E
-            2: "judged-generate-cl-E-D-llama3.2-3B-full-gemma.csv",   # after E,D
-            3: "judged-generate-cl-E-C-llama3.2-3B-full-gemma.csv",   # after E,D,C
-            4: "judged-generate-cl-E-B-llama3.2-3B-full-gemma.csv",   # after E,D,C,B
-            5: "judged-generate-cl-E-A-llama3.2-3B-full-gemma.csv",   # after all
+            1: "judged-generate-cl-sota-llama3.2-3B-full-gemma.csv",  # after E
+            2: "judged-generate-cl-E-D-llama3.2-3B-full-gemma.csv",  # after E,D
+            3: "judged-generate-cl-E-C-llama3.2-3B-full-gemma.csv",  # after E,D,C
+            4: "judged-generate-cl-E-B-llama3.2-3B-full-gemma.csv",  # after E,D,C,B
+            5: "judged-generate-cl-E-A-llama3.2-3B-full-gemma.csv",  # after all
         },
     },
     {
@@ -118,11 +127,11 @@ PERMUTATIONS = [
         "training_order": [2, 4, 0, 1, 3],
         "step_files": {
             0: "judged-generate-dpo-llama3.2-3B-full-gemma.csv",
-            1: "judged-generate-cl-rigorous-llama3.2-3B-full-gemma.csv",    # after C
-            2: "judged-generate-cl-C-E-llama3.2-3B-full-gemma.csv",         # after C,E
-            3: "judged-generate-cl-C-E-A-llama3.2-3B-full-gemma.csv",       # after C,E,A
-            4: "judged-generate-cl-C-E-A-B-llama3.2-3B-full-gemma.csv",     # after C,E,A,B
-            5: "judged-generate-cl-C-E-A-B-D-llama3.2-3B-full-gemma.csv",   # after all
+            1: "judged-generate-cl-rigorous-llama3.2-3B-full-gemma.csv",  # after C
+            2: "judged-generate-cl-C-E-llama3.2-3B-full-gemma.csv",  # after C,E
+            3: "judged-generate-cl-C-E-A-llama3.2-3B-full-gemma.csv",  # after C,E,A
+            4: "judged-generate-cl-C-E-A-B-llama3.2-3B-full-gemma.csv",  # after C,E,A,B
+            5: "judged-generate-cl-C-E-A-B-D-llama3.2-3B-full-gemma.csv",  # after all
         },
     },
 ]
@@ -130,13 +139,13 @@ PERMUTATIONS = [
 # ── P2 replay variant ────────────────────────────────────────────────────────
 # Same training order as P2 but steps 2-5 use replay-buffer checkpoints.
 P2_REPLAY = {
-    "label":          "P2-replay",
-    "caption":        "P2: E→D→C→B→A (replay)",
-    "subdir":         "perm2",
+    "label": "P2-replay",
+    "caption": "P2: E→D→C→B→A (replay)",
+    "subdir": "perm2",
     "training_order": [4, 3, 2, 1, 0],
     "step_files": {
         0: "judged-generate-dpo-llama3.2-3B-full-gemma.csv",
-        1: "judged-generate-cl-sota-llama3.2-3B-full-gemma.csv",   # step 1 identical
+        1: "judged-generate-cl-sota-llama3.2-3B-full-gemma.csv",  # step 1 identical
         2: "judged-replay-perm2-step2-gemma.csv",
         3: "judged-replay-perm2-step3-gemma.csv",
         4: "judged-replay-perm2-step4-gemma.csv",
@@ -154,7 +163,7 @@ def normalise(x: float) -> float:
 def load_means(perm: dict, step: int) -> pd.DataFrame:
     """Return per-persona mean (raw) scores for a given permutation and step."""
     path = os.path.join(EXP_DIR, perm["subdir"], perm["step_files"][step])
-    df   = pd.read_csv(path)
+    df = pd.read_csv(path)
     cols = ["user_id"] + list(METRICS.values())
     cols = [c for c in cols if c in df.columns]
     return df[cols].groupby("user_id").mean()
@@ -169,7 +178,7 @@ def build_raw_data(perm: dict, metric_col: str) -> dict:
     raw: dict = {}
     for t in range(T + 1):
         path = os.path.join(EXP_DIR, perm["subdir"], perm["step_files"][t])
-        df   = pd.read_csv(path)
+        df = pd.read_csv(path)
         for i, persona in enumerate(PERSONA_ORDER):
             rows = df[df["user_id"] == persona][metric_col].dropna().values
             raw.setdefault(i, {})[t] = rows
@@ -208,7 +217,7 @@ def compute_bwt(M: np.ndarray, perm: dict) -> float:
     BWT = mean over all personas except the last trained:
           A[i, T] − A[i, step(i)]
     """
-    sop      = step_of_persona(perm)
+    sop = step_of_persona(perm)
     last_idx = perm["training_order"][-1]
     vals = [
         normalise(M[i, T]) - normalise(M[i, sop[i]])
@@ -235,10 +244,10 @@ def compute_fwt(M: np.ndarray, perm: dict) -> float:
     """
     order = perm["training_order"]
     vals = []
-    for k in range(1, T):       # k = i-1 for i in 2..T
-        pi        = order[k]    # persona index trained at step k+1
-        zero_shot = M[pi, k]    # performance at step k (before training pi)
-        base      = M[pi, 0]    # DPO baseline
+    for k in range(1, T):  # k = i-1 for i in 2..T
+        pi = order[k]  # persona index trained at step k+1
+        zero_shot = M[pi, k]  # performance at step k (before training pi)
+        base = M[pi, 0]  # DPO baseline
         if np.isnan(zero_shot) or np.isnan(base):
             continue
         vals.append(normalise(zero_shot) - normalise(base))
@@ -260,18 +269,17 @@ def compute_fm(M: np.ndarray, perm: dict) -> float:
     for i in range(T):
         if i == last_idx:
             continue
-        inter = M[i, 1:T]                    # all steps 1..T-1
+        inter = M[i, 1:T]  # all steps 1..T-1
         inter = inter[~np.isnan(inter)]
         if len(inter) == 0 or np.isnan(M[i, T]):
             continue
         forgetting = normalise(float(np.max(inter))) - normalise(M[i, T])
-        vals.append(forgetting)              # allow negative (backward transfer)
+        vals.append(forgetting)  # allow negative (backward transfer)
     return float(np.mean(vals)) if vals else float("nan")
 
 
 # ── statistical significance ───────────────────────────────────────────────────
-def bootstrap_cl_metrics(perm: dict, metric_col: str,
-                          n_boot: int = 1000, seed: int = 42) -> dict:
+def bootstrap_cl_metrics(perm: dict, metric_col: str, n_boot: int = 1000, seed: int = 42) -> dict:
     """
     Bootstrap 95% CI for ACC/BWT/FWT/FM for one permutation.
     Resamples (with replacement) within each (persona, step) cell.
@@ -294,9 +302,7 @@ def bootstrap_cl_metrics(perm: dict, metric_col: str,
 
     def ci95(arr):
         a = np.array([x for x in arr if not np.isnan(x)])
-        return (float(np.mean(a)),
-                float(np.percentile(a, 2.5)),
-                float(np.percentile(a, 97.5)))
+        return (float(np.mean(a)), float(np.percentile(a, 2.5)), float(np.percentile(a, 97.5)))
 
     return {m: ci95(boot[m]) for m in ["ACC", "BWT", "FWT", "FM"]}
 
@@ -307,13 +313,13 @@ def wilcoxon_p2_vs_replay(metric_col: str) -> dict:
     at the final CL step (t=T) for each persona separately.
     Returns {persona_label: p_value}.
     """
-    p2_path     = os.path.join(EXP_DIR, "perm2", PERMUTATIONS[1]["step_files"][T])
+    p2_path = os.path.join(EXP_DIR, "perm2", PERMUTATIONS[1]["step_files"][T])
     replay_path = os.path.join(EXP_DIR, "perm2", P2_REPLAY["step_files"][T])
-    df_p2     = pd.read_csv(p2_path)
+    df_p2 = pd.read_csv(p2_path)
     df_replay = pd.read_csv(replay_path)
     result = {}
     for i, persona in enumerate(PERSONA_ORDER):
-        s1 = df_p2[df_p2["user_id"]     == persona][metric_col].dropna().values
+        s1 = df_p2[df_p2["user_id"] == persona][metric_col].dropna().values
         s2 = df_replay[df_replay["user_id"] == persona][metric_col].dropna().values
         if len(s1) >= 5 and len(s2) >= 5:
             _, p = mannwhitneyu(s1, s2, alternative="two-sided")
@@ -336,7 +342,9 @@ def print_matrix(M, label=""):
 
 
 # ── LaTeX: per-permutation performance matrix ─────────────────────────────────
-def latex_matrix(M: np.ndarray, metric_name: str, perm: dict, variant: str = "M4a (sekwencyjny)") -> str:
+def latex_matrix(
+    M: np.ndarray, metric_name: str, perm: dict, variant: str = "M4a (sekwencyjny)"
+) -> str:
     """
     Produces a matrix A_{t,i} where:
       rows    = evaluation step t = 1..T  (after training the t-th task)
@@ -346,15 +354,15 @@ def latex_matrix(M: np.ndarray, metric_name: str, perm: dict, variant: str = "M4
       BWT = 1/(T-1) * sum_{i=1}^{T-1} (A_{T,i} - A_{i,i})
     where A_{T,i} is the last row and A_{i,i} is the diagonal.
     """
-    short_metric = {"Persona Adherence": "pa", "Groundedness": "gr",
-                    "Relevancy": "re"}.get(metric_name, metric_name[:2].lower())
-    plab  = perm["label"].lower().replace("-", "_")
-    order = perm["training_order"]   # order[k] = persona index for task k+1
+    short_metric = {"Persona Adherence": "pa", "Groundedness": "gr", "Relevancy": "re"}.get(
+        metric_name, metric_name[:2].lower()
+    )
+    plab = perm["label"].lower().replace("-", "_")
+    order = perm["training_order"]  # order[k] = persona index for task k+1
 
     # Column headers: task i in training order, with persona letter in parens
     col_headers = " & ".join(
-        rf"\textbf{{$i={t}$}} ({PERSONA_LABELS[order[t-1]]})"
-        for t in range(1, T + 1)
+        rf"\textbf{{$i={t}$}} ({PERSONA_LABELS[order[t - 1]]})" for t in range(1, T + 1)
     )
 
     lines = [
@@ -371,13 +379,13 @@ def latex_matrix(M: np.ndarray, metric_name: str, perm: dict, variant: str = "M4
         r"\midrule",
     ]
 
-    for t in range(1, T + 1):          # rows = evaluation steps
+    for t in range(1, T + 1):  # rows = evaluation steps
         cells = []
-        for k in range(T):             # k = column index (0-based) → task k+1
-            pi   = order[k]            # persona index for task k+1
-            val  = M[pi, t]
+        for k in range(T):  # k = column index (0-based) → task k+1
+            pi = order[k]  # persona index for task k+1
+            val = M[pi, t]
             cell = fmt(val)
-            if k + 1 == t:             # diagonal: A_{i,i}
+            if k + 1 == t:  # diagonal: A_{i,i}
                 cell = rf"\textbf{{{cell}}}"
             cells.append(cell)
         lines.append(rf"$t={t}$ & " + " & ".join(cells) + r" \\")
@@ -396,8 +404,8 @@ def latex_summary_tables(all_results: dict) -> str:
     metric_names = list(METRICS.keys())
     short_label = {
         "Persona Adherence": "pa",
-        "Groundedness":      "gr",
-        "Relevancy":         "re",
+        "Groundedness": "gr",
+        "Relevancy": "re",
     }
 
     header = (
@@ -408,24 +416,28 @@ def latex_summary_tables(all_results: dict) -> str:
 
     def row(label, res_for_metric):
         r = res_for_metric
-        return (label + " & " +
-                " & ".join([fmt(r["ACC"]), fmt(r["FWT"]),
-                             fmt(r["BWT"]), fmt(r["FM"])]) +
-                r" \\")
+        return (
+            label
+            + " & "
+            + " & ".join([fmt(r["ACC"]), fmt(r["FWT"]), fmt(r["BWT"]), fmt(r["FM"])])
+            + r" \\"
+        )
 
     def row_avg(label, res_for_metric):
         r = res_for_metric
+
         def cell(m):
-            mu  = r[m]
+            mu = r[m]
             std = r.get(m + "_std", float("nan"))
             if np.isnan(mu):
                 return "--"
             if np.isnan(std):
                 return f"${fmt(mu)}$"
             return rf"${fmt(mu)} \pm {fmt(std)}$"
-        return (label + " & " +
-                " & ".join([cell("ACC"), cell("FWT"), cell("BWT"), cell("FM")]) +
-                r" \\")
+
+        return (
+            label + " & " + " & ".join([cell("ACC"), cell("FWT"), cell("BWT"), cell("FM")]) + r" \\"
+        )
 
     blocks = []
     for mn in metric_names:
@@ -459,8 +471,8 @@ def latex_p2_replay_comparison(p2_res: dict, p2_replay_res: dict) -> str:
     metric_names = list(METRICS.keys())
     short_label = {
         "Persona Adherence": "pa",
-        "Groundedness":      "gr",
-        "Relevancy":         "re",
+        "Groundedness": "gr",
+        "Relevancy": "re",
     }
     header = (
         r"\textbf{Konfiguracja} & "
@@ -470,10 +482,12 @@ def latex_p2_replay_comparison(p2_res: dict, p2_replay_res: dict) -> str:
 
     def row(label, res_for_metric):
         r = res_for_metric
-        return (label + " & " +
-                " & ".join([fmt(r["ACC"]), fmt(r["FWT"]),
-                             fmt(r["BWT"]), fmt(r["FM"])]) +
-                r" \\")
+        return (
+            label
+            + " & "
+            + " & ".join([fmt(r["ACC"]), fmt(r["FWT"]), fmt(r["BWT"]), fmt(r["FM"])])
+            + r" \\"
+        )
 
     blocks = []
     for mn in metric_names:
@@ -505,15 +519,14 @@ def latex_bootstrap_ci_tables(boot_all: dict) -> str:
     boot_all: {perm_label: {metric_name: {cl_m: (mean, lo, hi)}}}
     """
     metric_names = list(METRICS.keys())
-    short_label  = {"Persona Adherence": "pa", "Groundedness": "gr", "Relevancy": "re"}
-    cl_measures  = ["ACC", "FWT", "BWT", "FM"]
-    arrows       = {"ACC": r"\uparrow", "FWT": r"\uparrow",
-                    "BWT": r"\uparrow", "FM": r"\downarrow"}
+    short_label = {"Persona Adherence": "pa", "Groundedness": "gr", "Relevancy": "re"}
+    cl_measures = ["ACC", "FWT", "BWT", "FM"]
+    arrows = {"ACC": r"\uparrow", "FWT": r"\uparrow", "BWT": r"\uparrow", "FM": r"\downarrow"}
 
     header = (
-        r"\textbf{Konfiguracja} & " +
-        " & ".join(rf"\textbf{{{m}}}$\{arrows[m]}$" for m in cl_measures) +
-        r" \\"
+        r"\textbf{Konfiguracja} & "
+        + " & ".join(rf"\textbf{{{m}}}$\{arrows[m]}$" for m in cl_measures)
+        + r" \\"
     )
 
     def cell(triple):
@@ -537,9 +550,12 @@ def latex_bootstrap_ci_tables(boot_all: dict) -> str:
             r"\midrule",
         ]
         for pl in [p["label"] for p in PERMUTATIONS]:
-            row = f"M4a ({pl})" + " & " + " & ".join(
-                cell(boot_all[pl][mn][m]) for m in cl_measures
-            ) + r" \\"
+            row = (
+                f"M4a ({pl})"
+                + " & "
+                + " & ".join(cell(boot_all[pl][mn][m]) for m in cl_measures)
+                + r" \\"
+            )
             lines.append(row)
         lines += [r"\bottomrule", r"\end{tabular}", r"\end{table}"]
         blocks.append("\n".join(lines))
@@ -551,6 +567,7 @@ def latex_wilcoxon_table(wilcoxon_per_metric: dict) -> str:
     One table: rows = metrics, columns = personas A-E.
     Cells = p-value with significance markers (* p<0.05, ** p<0.01, *** p<0.001).
     """
+
     def sigmark(p):
         if np.isnan(p):
             return "--"
@@ -558,9 +575,7 @@ def latex_wilcoxon_table(wilcoxon_per_metric: dict) -> str:
         return rf"${p:.3f}{stars}$"
 
     header = (
-        r"\textbf{Metryka} & " +
-        " & ".join(rf"\textbf{{{pl}}}" for pl in PERSONA_LABELS) +
-        r" \\"
+        r"\textbf{Metryka} & " + " & ".join(rf"\textbf{{{pl}}}" for pl in PERSONA_LABELS) + r" \\"
     )
     lines = [
         r"\begin{table}[h]",
@@ -583,38 +598,44 @@ def latex_wilcoxon_table(wilcoxon_per_metric: dict) -> str:
 
 # ── plots ─────────────────────────────────────────────────────────────────────
 def plot_heatmap(M: np.ndarray, metric_name: str, perm: dict, out_path: str) -> None:
-    sop   = step_of_persona(perm)
+    sop = step_of_persona(perm)
     order = perm["training_order"]
-    data  = M[:, 1:]
+    data = M[:, 1:]
 
     fig, ax = plt.subplots(figsize=(7, 4.5))
     im = ax.imshow(data, aspect="auto", cmap="RdYlGn", vmin=0, vmax=3)
 
-    col_labels = [f"t={t} ({PERSONA_LABELS[order[t-1]]})" for t in range(1, T + 1)]
-    ax.set_xticks(range(T)); ax.set_xticklabels(col_labels, fontsize=8)
+    col_labels = [f"t={t} ({PERSONA_LABELS[order[t - 1]]})" for t in range(1, T + 1)]
+    ax.set_xticks(range(T))
+    ax.set_xticklabels(col_labels, fontsize=8)
     ax.set_yticks(range(T))
     ax.set_yticklabels(
-        [f"{PERSONA_LABELS[i]} ({PERSONA_ORDER[i].replace('_',' ')})"
-         for i in range(T)], fontsize=8)
+        [f"{PERSONA_LABELS[i]} ({PERSONA_ORDER[i].replace('_', ' ')})" for i in range(T)],
+        fontsize=8,
+    )
     ax.set_xlabel("Krok uczenia", fontsize=10)
     ax.set_ylabel("Oceniana persona", fontsize=10)
-    ax.set_title(f"[{perm['label']}] Macierz wyników — {metric_name}",
-                 fontsize=10, fontweight="bold")
+    ax.set_title(
+        f"[{perm['label']}] Macierz wyników — {metric_name}", fontsize=10, fontweight="bold"
+    )
 
     for i in range(T):
         for j in range(T):
             val = data[i, j]
             if not np.isnan(val):
                 weight = "bold" if sop[i] == j + 1 else "normal"
-                ax.text(j, i, f"{val:.3f}", ha="center", va="center",
-                        fontsize=7.5, fontweight=weight)
+                ax.text(
+                    j, i, f"{val:.3f}", ha="center", va="center", fontsize=7.5, fontweight=weight
+                )
 
     # mark diagonal (training step per persona)
     for i in range(T):
         j = sop[i] - 1
-        ax.add_patch(mpatches.Rectangle(
-            (j - 0.5, i - 0.5), 1, 1,
-            linewidth=2, edgecolor="blue", facecolor="none"))
+        ax.add_patch(
+            mpatches.Rectangle(
+                (j - 0.5, i - 0.5), 1, 1, linewidth=2, edgecolor="blue", facecolor="none"
+            )
+        )
 
     plt.colorbar(im, ax=ax, shrink=0.8, label="Wynik [0,3]")
     plt.tight_layout()
@@ -627,26 +648,32 @@ def plot_forgetting_curves(matrices_per_perm: list, out_path: str) -> None:
     """
     One row per permutation, one column per metric.
     """
-    n_perms   = len(matrices_per_perm)
+    n_perms = len(matrices_per_perm)
     n_metrics = len(METRICS)
-    fig, axes = plt.subplots(n_perms, n_metrics,
-                              figsize=(5 * n_metrics, 4 * n_perms),
-                              sharey=False, squeeze=False)
-    steps   = list(range(1, T + 1))
+    fig, axes = plt.subplots(
+        n_perms, n_metrics, figsize=(5 * n_metrics, 4 * n_perms), sharey=False, squeeze=False
+    )
+    steps = list(range(1, T + 1))
     colours = plt.cm.tab10(np.linspace(0, 0.5, T))
 
     for row_idx, (perm, matrices) in enumerate(matrices_per_perm):
-        sop   = step_of_persona(perm)
+        sop = step_of_persona(perm)
         order = perm["training_order"]
-        col_labels = [f"t={t}\n({PERSONA_LABELS[order[t-1]]})" for t in steps]
+        col_labels = [f"t={t}\n({PERSONA_LABELS[order[t - 1]]})" for t in steps]
 
         for col_idx, (metric_name, M) in enumerate(matrices.items()):
             ax = axes[row_idx][col_idx]
             for i, pl in enumerate(PERSONA_LABELS):
                 persona_name = PERSONA_ORDER[i].replace("_", " ")
                 y = M[i, 1:]
-                ax.plot(steps, y, marker="o", color=colours[i], linewidth=1.8,
-                        label=f"{pl} ({persona_name})")
+                ax.plot(
+                    steps,
+                    y,
+                    marker="o",
+                    color=colours[i],
+                    linewidth=1.8,
+                    label=f"{pl} ({persona_name})",
+                )
                 ax.axvline(x=sop[i], color=colours[i], linestyle=":", alpha=0.35)
 
             metric_pl = metric_name
@@ -659,8 +686,9 @@ def plot_forgetting_curves(matrices_per_perm: list, out_path: str) -> None:
             ax.set_ylim(0, 3)
             ax.grid(True, alpha=0.3)
 
-    plt.suptitle("Wyniki persony na przestrzeni kroków CL — Eksp. 4",
-                 fontsize=12, fontweight="bold")
+    plt.suptitle(
+        "Wyniki persony na przestrzeni kroków CL — Eksp. 4", fontsize=12, fontweight="bold"
+    )
     plt.tight_layout()
     plt.savefig(out_path, dpi=150, bbox_inches="tight")
     plt.close()
@@ -669,32 +697,41 @@ def plot_forgetting_curves(matrices_per_perm: list, out_path: str) -> None:
 
 def plot_cl_metrics_bar(all_results: dict, out_path: str) -> None:
     """Grouped bar: for each metric, show ACC/FWT/BWT/FM for P1, P2, P3, avg."""
-    metric_names  = list(METRICS.keys())
-    cl_names      = ["ACC", "FWT", "BWT", "FM"]
-    perm_labels   = [k for k in all_results if k != "avg"] + ["avg"]
-    colours_perm  = {"P1": "steelblue", "P2": "darkorange", "P3": "mediumpurple", "avg": "seagreen"}
-    hatches       = {"P1": "", "P2": "//", "P3": "..", "avg": "xx"}
+    metric_names = list(METRICS.keys())
+    cl_names = ["ACC", "FWT", "BWT", "FM"]
+    perm_labels = [k for k in all_results if k != "avg"] + ["avg"]
+    colours_perm = {"P1": "steelblue", "P2": "darkorange", "P3": "mediumpurple", "avg": "seagreen"}
+    hatches = {"P1": "", "P2": "//", "P3": "..", "avg": "xx"}
 
-    n_cl   = len(cl_names)
+    n_cl = len(cl_names)
     n_perm = len(perm_labels)
     fig, axes = plt.subplots(1, n_cl, figsize=(4 * n_cl, 5), sharey=False)
 
     for ax, cl_m in zip(axes, cl_names):
-        x     = np.arange(len(metric_names))
+        x = np.arange(len(metric_names))
         width = 0.25
         for k, pl in enumerate(perm_labels):
-            vals   = [all_results[pl][mn][cl_m] for mn in metric_names]
+            vals = [all_results[pl][mn][cl_m] for mn in metric_names]
             offset = (k - (n_perm - 1) / 2) * width
-            bars   = ax.bar(x + offset, vals, width,
-                            label=pl,
-                            color=colours_perm[pl],
-                            hatch=hatches[pl],
-                            alpha=0.85)
+            bars = ax.bar(
+                x + offset,
+                vals,
+                width,
+                label=pl,
+                color=colours_perm[pl],
+                hatch=hatches[pl],
+                alpha=0.85,
+            )
             for bar, v in zip(bars, vals):
                 if not np.isnan(v):
-                    ax.text(bar.get_x() + bar.get_width() / 2,
-                            bar.get_height() + 0.005,
-                            f"{v:.3f}", ha="center", va="bottom", fontsize=6.5)
+                    ax.text(
+                        bar.get_x() + bar.get_width() / 2,
+                        bar.get_height() + 0.005,
+                        f"{v:.3f}",
+                        ha="center",
+                        va="bottom",
+                        fontsize=6.5,
+                    )
 
         ax.axhline(0, color="black", linewidth=0.7, linestyle="--")
         ax.set_title(cl_m, fontsize=11, fontweight="bold")
@@ -724,7 +761,7 @@ def main():
         pl = perm["label"]
         print(f"══ Permutation {pl}: {perm['caption']} ══")
         matrices = {}
-        results  = {}
+        results = {}
 
         for metric_name, metric_col in METRICS.items():
             M = build_matrix(perm, metric_col)
@@ -733,14 +770,14 @@ def main():
             acc = compute_acc(M)
             bwt = compute_bwt(M, perm)
             fwt = compute_fwt(M, perm)
-            fm  = compute_fm(M,  perm)
+            fm = compute_fm(M, perm)
             results[metric_name] = {"ACC": acc, "BWT": bwt, "FWT": fwt, "FM": fm}
 
             print(f"\n  [{metric_name}]")
             print(f"    ACC={acc:.4f}  BWT={bwt:.4f}  FWT={fmt(fwt)}  FM={fm:.4f}")
             print_matrix(M)
 
-        all_results[pl]  = results
+        all_results[pl] = results
         matrices_per_perm.append((perm, matrices))
         print()
 
@@ -750,14 +787,17 @@ def main():
     for metric_name in METRICS:
         avg_results[metric_name] = {}
         for cl_m in ["ACC", "BWT", "FWT", "FM"]:
-            vals = [all_results[p["label"]][metric_name][cl_m]
-                    for p in PERMUTATIONS]
+            vals = [all_results[p["label"]][metric_name][cl_m] for p in PERMUTATIONS]
             vals = [v for v in vals if not np.isnan(v)]
-            avg_results[metric_name][cl_m]          = float(np.mean(vals)) if vals else float("nan")
-            avg_results[metric_name][cl_m + "_std"] = float(np.std(vals, ddof=0)) if len(vals) > 1 else float("nan")
+            avg_results[metric_name][cl_m] = float(np.mean(vals)) if vals else float("nan")
+            avg_results[metric_name][cl_m + "_std"] = (
+                float(np.std(vals, ddof=0)) if len(vals) > 1 else float("nan")
+            )
         r = avg_results[metric_name]
-        print(f"  [{metric_name}]  ACC={r['ACC']:.4f}  BWT={r['BWT']:.4f}"
-              f"  FWT={fmt(r['FWT'])}  FM={r['FM']:.4f}")
+        print(
+            f"  [{metric_name}]  ACC={r['ACC']:.4f}  BWT={r['BWT']:.4f}"
+            f"  FWT={fmt(r['FWT'])}  FM={r['FM']:.4f}"
+        )
     all_results["avg"] = avg_results
     print()
 
@@ -771,7 +811,7 @@ def main():
         acc = compute_acc(M_replay)
         bwt = compute_bwt(M_replay, P2_REPLAY)
         fwt = compute_fwt(M_replay, P2_REPLAY)
-        fm  = compute_fm(M_replay,  P2_REPLAY)
+        fm = compute_fm(M_replay, P2_REPLAY)
         p2_replay_results[metric_name] = {"ACC": acc, "BWT": bwt, "FWT": fwt, "FM": fm}
         print(f"  [{metric_name}]  ACC={acc:.4f}  BWT={bwt:.4f}  FWT={fmt(fwt)}  FM={fm:.4f}")
     print()
@@ -811,7 +851,11 @@ def main():
         fh.write("% ── P2-replay matrices ──────────────────────────────────\n\n")
         for metric_name in METRICS:
             M = p2_replay_matrices[metric_name]
-            fh.write(latex_matrix(M, metric_name, P2_REPLAY, variant="M4-replay (sekwencyjny z replay bufferem)"))
+            fh.write(
+                latex_matrix(
+                    M, metric_name, P2_REPLAY, variant="M4-replay (sekwencyjny z replay bufferem)"
+                )
+            )
             fh.write("\n\n")
 
         fh.write("% ── Per-metric summary tables (one per metric) ──────\n\n")
@@ -831,23 +875,24 @@ def main():
     for perm, matrices in matrices_per_perm:
         for metric_name, M in matrices.items():
             short = metric_name.lower().replace(" ", "_")
-            plot_heatmap(M, metric_name, perm,
-                         os.path.join(OUT_DIR, f"heatmap_{perm['label']}_{short}.png"))
+            plot_heatmap(
+                M, metric_name, perm, os.path.join(OUT_DIR, f"heatmap_{perm['label']}_{short}.png")
+            )
 
     # heatmaps for P2 replay
     for metric_name, metric_col in METRICS.items():
         M_replay = build_matrix(P2_REPLAY, metric_col)
-        short    = metric_name.lower().replace(" ", "_")
-        plot_heatmap(M_replay, metric_name, P2_REPLAY,
-                     os.path.join(OUT_DIR, f"heatmap_P2_replay_{short}.png"))
+        short = metric_name.lower().replace(" ", "_")
+        plot_heatmap(
+            M_replay,
+            metric_name,
+            P2_REPLAY,
+            os.path.join(OUT_DIR, f"heatmap_P2_replay_{short}.png"),
+        )
 
-    plot_forgetting_curves(
-        matrices_per_perm,
-        os.path.join(OUT_DIR, "forgetting_curves.png"))
+    plot_forgetting_curves(matrices_per_perm, os.path.join(OUT_DIR, "forgetting_curves.png"))
 
-    plot_cl_metrics_bar(
-        all_results,
-        os.path.join(OUT_DIR, "cl_metrics_bar.png"))
+    plot_cl_metrics_bar(all_results, os.path.join(OUT_DIR, "cl_metrics_bar.png"))
 
     print("\nDone.")
 

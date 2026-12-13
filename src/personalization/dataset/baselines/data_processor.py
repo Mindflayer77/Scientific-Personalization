@@ -2,9 +2,10 @@ import torch
 from typing import Dict, Any
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
+
 class DataProcessor:
     """Transforms raw data into model-ready formats."""
-    
+
     def __init__(self, tokenizer, persona_map: dict, templates_dir: str):
         self.tokenizer = tokenizer
         self.persona_map = persona_map
@@ -20,7 +21,9 @@ class DataProcessor:
         self.user_prompt_template = env.get_template("hypotheses_2/user.j2")
         # Rationale-aware templates (hypotheses_rationale/)
         self.system_rationale_template = env.get_template("hypotheses_rationale/system.j2")
-        self.system_rationale_few_shot_template = env.get_template("hypotheses_rationale/system_few_shot.j2")
+        self.system_rationale_few_shot_template = env.get_template(
+            "hypotheses_rationale/system_few_shot.j2"
+        )
 
     def _build_persona_instr(self, user_id: str) -> str:
         """Render persona details using persona_template.j2."""
@@ -41,56 +44,50 @@ class DataProcessor:
         persona_str = self._build_persona_instr(user_id)
 
         return [
+            {"role": "system", "content": self.system_prompt_template.render(persona=persona_str)},
             {
-                "role": "system", 
-                "content": self.system_prompt_template.render(persona=persona_str)
+                "role": "user",
+                "content": self.user_prompt_template.render(query=question, context=context),
             },
             {
-                "role": "user", 
-                "content": self.user_prompt_template.render(query=question, context=context)
-            },
-            {
-                "role": "assistant", 
+                "role": "assistant",
                 # "content": f"<think>{reasoning}</think>{answer}" - change this for finetuning reasoning model
-                "content": f"{answer}"
-            }
+                "content": f"{answer}",
+            },
         ]
 
     def batch_format_sft(self, examples):
         """Processes a batch and returns a list of message lists."""
         all_conversations = []
-        
+
         for uid, q, c, r, a in zip(
-            examples["user_id"], 
-            examples["question"], 
-            examples["context"], 
-            examples["reasoning"], 
-            examples["answer"]
+            examples["user_id"],
+            examples["question"],
+            examples["context"],
+            examples["reasoning"],
+            examples["answer"],
         ):
             messages = self._format_single_sft_messages(uid, q, c, r, a)
             all_conversations.append(messages)
-        
+
         return {"messages": all_conversations}
-    
+
     def _format_single_dpo_messages(self, user_id, question, context, chosen_ans, rejected_ans):
         """Helper for a single DPO pair using conversational format."""
         persona_str = self._build_persona_instr(user_id)
-        
+
         prompt_msgs = [
+            {"role": "system", "content": self.system_prompt_template.render(persona=persona_str)},
             {
-                "role": "system", 
-                "content": self.system_prompt_template.render(persona=persona_str)
-            },
-            {
-                "role": "user", 
-                "content": self.user_prompt_template.render(query=question, context=context)
+                "role": "user",
+                "content": self.user_prompt_template.render(query=question, context=context),
             },
         ]
 
         return {
             "prompt": prompt_msgs,
             "chosen": [{"role": "assistant", "content": chosen_ans}],
-            "rejected": [{"role": "assistant", "content": rejected_ans}]
+            "rejected": [{"role": "assistant", "content": rejected_ans}],
         }
 
     def batch_format_dpo(self, examples):
@@ -98,49 +95,48 @@ class DataProcessor:
         res_prompts = []
         res_chosens = []
         res_rejecteds = []
-        
+
         for uid, question, context, reasoning_chosen, chosen, reasoning_rejected, rejected in zip(
-            examples["user_id"], 
-            examples["question"], 
-            examples["context"], 
+            examples["user_id"],
+            examples["question"],
+            examples["context"],
             examples.get("reasoning_chosen", None),
-            examples["chosen"], 
-            examples.get("reasoning_rejected", None), 
-            examples["rejected"]
+            examples["chosen"],
+            examples.get("reasoning_rejected", None),
+            examples["rejected"],
         ):
             # chosen = f"<think>{reasoning_chosen}</think> {chosen}" if reasoning_chosen else chosen
             # rejected = f"<think>{reasoning_rejected}</think> {rejected}" if reasoning_rejected else rejected
-            
+
             chosen = f"{chosen}"
             rejected = f"{rejected}"
-            
+
             dpo_data = self._format_single_dpo_messages(uid, question, context, chosen, rejected)
-            
+
             res_prompts.append(dpo_data["prompt"])
             res_chosens.append(dpo_data["chosen"])
             res_rejecteds.append(dpo_data["rejected"])
-            
-        return {
-            "prompt": res_prompts,
-            "chosen": res_chosens,
-            "rejected": res_rejecteds
-        }
-    
+
+        return {"prompt": res_prompts, "chosen": res_chosens, "rejected": res_rejecteds}
+
     def _format_single_inference_messages(self, user_id, question, context):
         """Creates the prompt structure for generation (no assistant role)."""
         persona_str = self._build_persona_instr(user_id)
-        
+
         return [
             {
-                "role": "system", 
-                "content": self.system_inference_template.render(persona=persona_str)
+                "role": "system",
+                "content": self.system_inference_template.render(persona=persona_str),
             },
             {
-                "role": "user", 
-                "content": self.user_prompt_template.render(query=question, context=context)
-            }
+                "role": "user",
+                "content": self.user_prompt_template.render(query=question, context=context),
+            },
         ]
-    def _format_single_inference_few_shot_messages(self, user_id, question, context, few_shot_examples):
+
+    def _format_single_inference_few_shot_messages(
+        self, user_id, question, context, few_shot_examples
+    ):
         """Creates the prompt structure for few-shot generation (no assistant role)."""
         persona_str = self._build_persona_instr(user_id)
         return [
@@ -181,7 +177,7 @@ class DataProcessor:
 
     def batch_format_inference(self, examples):
         """
-        Batched processor for inference. 
+        Batched processor for inference.
         Returns both the message list and the pre-formatted string.
         """
         all_messages = []
@@ -189,7 +185,7 @@ class DataProcessor:
         all_user_prompts = []
         for uid, q, c in zip(examples["user_id"], examples["question"], examples["context"]):
             messages = self._format_single_inference_messages(uid, q, c)
-            
+
             # apply_chat_template with add_generation_prompt=True is CRITICAL.
             # It adds the "<|im_start|>assistant\n" header so the model knows to start.
             tokenized_prompt = self.tokenizer.apply_chat_template(
@@ -198,13 +194,13 @@ class DataProcessor:
                 add_generation_prompt=True,
                 # enable_thinking=True,
             )
-            
+
             all_messages.append(messages)
             all_formatted_strings.append(tokenized_prompt)
             all_user_prompts.append(self.user_prompt_template.render(query=q, context=c))
-            
+
         return {
-            "messages": all_messages, 
+            "messages": all_messages,
             "formatted_prompt": all_formatted_strings,
             "user_prompt": all_user_prompts,
         }
@@ -214,8 +210,15 @@ class DataProcessor:
     # ------------------------------------------------------------------
 
     def _format_single_sft_messages_rationale(
-        self, user_id, question, context, answer,
-        rationale_question, rationale_chosen, rationale_rejected, rationale_train,
+        self,
+        user_id,
+        question,
+        context,
+        answer,
+        rationale_question,
+        rationale_chosen,
+        rationale_rejected,
+        rationale_train,
     ):
         """SFT message list with rationale injected into the system prompt."""
         persona_str = self._build_persona_instr(user_id)
@@ -261,8 +264,16 @@ class DataProcessor:
         return {"messages": all_conversations}
 
     def _format_single_dpo_messages_rationale(
-        self, user_id, question, context, chosen_ans, rejected_ans,
-        rationale_question, rationale_chosen, rationale_rejected, rationale_train,
+        self,
+        user_id,
+        question,
+        context,
+        chosen_ans,
+        rejected_ans,
+        rationale_question,
+        rationale_chosen,
+        rationale_rejected,
+        rationale_train,
     ):
         """DPO prompt/chosen/rejected with rationale injected into the system prompt."""
         persona_str = self._build_persona_instr(user_id)
@@ -291,7 +302,19 @@ class DataProcessor:
     def batch_format_dpo_rationale(self, examples):
         """Batched DPO processor for rationale data."""
         res_prompts, res_chosens, res_rejecteds = [], [], []
-        for uid, q, c, chosen, rejected, rq, rch, rrj, rt, reasoning_chosen, reasoning_rejected in zip(
+        for (
+            uid,
+            q,
+            c,
+            chosen,
+            rejected,
+            rq,
+            rch,
+            rrj,
+            rt,
+            reasoning_chosen,
+            reasoning_rejected,
+        ) in zip(
             examples["user_id"],
             examples["question"],
             examples["context"],
@@ -302,11 +325,15 @@ class DataProcessor:
             examples["rationale_rejected"],
             examples["rationale_train"],
             examples.get("reasoning_chosen", None),
-            examples.get("reasoning_rejected", None), 
+            examples.get("reasoning_rejected", None),
         ):
             chosen = f"<think>{reasoning_chosen}</think> {chosen}" if reasoning_chosen else chosen
-            rejected = f"<think>{reasoning_rejected}</think> {rejected}" if reasoning_rejected else rejected
-            
+            rejected = (
+                f"<think>{reasoning_rejected}</think> {rejected}"
+                if reasoning_rejected
+                else rejected
+            )
+
             dpo_data = self._format_single_dpo_messages_rationale(
                 uid, q, c, chosen, rejected, rq, rch, rrj, rt
             )
@@ -316,8 +343,14 @@ class DataProcessor:
         return {"prompt": res_prompts, "chosen": res_chosens, "rejected": res_rejecteds}
 
     def _format_single_inference_messages_rationale(
-        self, user_id, question, context,
-        rationale_question, rationale_chosen, rationale_rejected, rationale_train,
+        self,
+        user_id,
+        question,
+        context,
+        rationale_question,
+        rationale_chosen,
+        rationale_rejected,
+        rationale_train,
     ):
         """Inference message list with rationale in system prompt (no few-shot)."""
         persona_str = self._build_persona_instr(user_id)
@@ -339,8 +372,14 @@ class DataProcessor:
         ]
 
     def _format_single_inference_few_shot_messages_rationale(
-        self, user_id, question, context,
-        rationale_question, rationale_chosen, rationale_rejected, rationale_train,
+        self,
+        user_id,
+        question,
+        context,
+        rationale_question,
+        rationale_chosen,
+        rationale_rejected,
+        rationale_train,
         few_shot_examples,
     ):
         """Inference message list with rationale + few-shot examples in system prompt."""

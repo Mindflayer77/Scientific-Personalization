@@ -9,6 +9,7 @@ class PersonaAnswerRelevance(BaseModel):
     persona_relevance_justification: str
     answer_relevance_justifaction: str
 
+
 class ContextRelevanceFaithfulness(BaseModel):
     context_relevance_score: int
     faithfulness_score: int

@@ -312,8 +312,15 @@ def main() -> None:
     write_header = not output_path.exists() or output_path.stat().st_size == 0
 
     output_fields = [
-        "node_id", "abstract", "summary", "paper_id", "scores", "neighbours",
-        "chosen_persona", "rejected_persona", "rejected_score",
+        "node_id",
+        "abstract",
+        "summary",
+        "paper_id",
+        "scores",
+        "neighbours",
+        "chosen_persona",
+        "rejected_persona",
+        "rejected_score",
     ]
 
     # initial_node_ids grows as we accept nodes; used to exclude them from
@@ -383,7 +390,9 @@ def main() -> None:
                     accepted += 1
                     pbar.update(1)
 
-        print(f"\n  Accepted : {accepted:,} nodes ({accepted + len(already_done):,} total in output)")
+        print(
+            f"\n  Accepted : {accepted:,} nodes ({accepted + len(already_done):,} total in output)"
+        )
         if discarded_neighbourhood:
             print(f"  Discarded (neighbourhood): {discarded_neighbourhood:,}")
         if discarded_dpo:

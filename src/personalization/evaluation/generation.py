@@ -28,8 +28,9 @@ def _split_thinking(output_ids: List[int], tokenizer) -> Tuple[str, str]:
         index = 0
 
     reasoning = tokenizer.decode(output_ids[:index], skip_special_tokens=True).strip("\n")
-    answer    = tokenizer.decode(output_ids[index:], skip_special_tokens=True).strip("\n")
+    answer = tokenizer.decode(output_ids[index:], skip_special_tokens=True).strip("\n")
     return reasoning, answer
+
 
 def generate_with_baseline_model(
     model,
@@ -40,11 +41,11 @@ def generate_with_baseline_model(
     top_p: float = 0.95,
     top_k: int = 20,
     min_p: float = 0.0,
-    device: str = "cuda"
+    device: str = "cuda",
 ) -> Tuple[List[str], List[str]]:
     """
     Generate responses using the baseline pretrained model.
-    
+
     Args:
         model: Pretrained model (e.g., Qwen3ForCausalLM)
         baseline_prompts: List of prompts with context
@@ -55,7 +56,7 @@ def generate_with_baseline_model(
         top_k: Top-k sampling parameter
         min_p: Minimum probability threshold for sampling
         device: Device to use
-        
+
     Returns:
         Tuple of (answers, reasonings, raw_responses) where each is a list of
         strings. ``answers`` contains only the text after </think>;
@@ -64,17 +65,17 @@ def generate_with_baseline_model(
         ``raw_responses`` is the full decoded generation before any splitting.
     """
     model.eval()
-    
+
     with torch.no_grad():
         # Tokenize
         inputs = tokenizer(
             baseline_prompts,
-            return_tensors='pt',
+            return_tensors="pt",
             padding=True,
             truncation=False,
-            #max_length=2048
+            # max_length=2048
         ).to(device)
-        
+
         # Collect all stop token IDs (Qwen3 uses both <|im_end|> and <|endoftext|>)
         # stop_token_ids = tokenizer.convert_tokens_to_ids(["<|im_end|>", "<|endoftext|>"])
         # stop_token_ids = [t for t in stop_token_ids if t is not None and t != tokenizer.unk_token_id]
@@ -83,8 +84,8 @@ def generate_with_baseline_model(
 
         # Generate
         outputs = model.generate(
-            input_ids=inputs['input_ids'],
-            attention_mask=inputs['attention_mask'],
+            input_ids=inputs["input_ids"],
+            attention_mask=inputs["attention_mask"],
             max_new_tokens=max_new_tokens,
             temperature=temperature,
             top_p=top_p,
@@ -94,11 +95,11 @@ def generate_with_baseline_model(
             pad_token_id=tokenizer.pad_token_id,
             # eos_token_id=stop_token_ids,
         )
-        
+
         # Decode
-        prompt_len = inputs['input_ids'].shape[1]
-        answers       = []
-        reasonings    = []
+        prompt_len = inputs["input_ids"].shape[1]
+        answers = []
+        reasonings = []
         raw_responses = []
 
         for i in range(outputs.shape[0]):
@@ -109,5 +110,5 @@ def generate_with_baseline_model(
             answers.append(answer)
             reasonings.append(reasoning)
             raw_responses.append(raw)
-        
+
     return answers, reasonings, raw_responses

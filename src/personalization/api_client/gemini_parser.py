@@ -23,12 +23,14 @@ from typing import Any
 # Data-transfer objects
 # ---------------------------------------------------------------------------
 
+
 @dataclass
 class TokenUsage:
     """Token counts reported by the model."""
+
     prompt_tokens: int = 0
     candidates_tokens: int = 0
-    thoughts_tokens: int = 0          # Only populated for thinking models
+    thoughts_tokens: int = 0  # Only populated for thinking models
     total_tokens: int = 0
 
     def __repr__(self) -> str:
@@ -43,6 +45,7 @@ class TokenUsage:
 @dataclass
 class LogprobToken:
     """Log-probability entry for a single token."""
+
     token: str
     log_probability: float
 
@@ -59,6 +62,7 @@ class LogprobsResult:
     top_candidates     – the top-N alternatives at each step (list of lists).
     avg_log_prob       – average log-probability of the whole candidate.
     """
+
     chosen_candidates: list[LogprobToken] = field(default_factory=list)
     top_candidates: list[list[LogprobToken]] = field(default_factory=list)
     avg_log_prob: float | None = None
@@ -79,6 +83,7 @@ class ParsedResponse:
     finish_reason – finish-reason enum string of the first candidate.
     raw_response  – the original SDK response object for further inspection.
     """
+
     reasoning: str = ""
     answer: str = ""
     answer_json: Any = None
@@ -92,6 +97,7 @@ class ParsedResponse:
 # ---------------------------------------------------------------------------
 # Parser
 # ---------------------------------------------------------------------------
+
 
 class GeminiResponseParser:
     """
@@ -151,9 +157,7 @@ class GeminiResponseParser:
             return result
 
         candidate = candidates[candidate_index]
-        result.finish_reason = self._enum_to_str(
-            getattr(candidate, "finish_reason", "")
-        )
+        result.finish_reason = self._enum_to_str(getattr(candidate, "finish_reason", ""))
 
         # ── parts: separate reasoning from answer ───────────────────────
         content = getattr(candidate, "content", None)
@@ -229,9 +233,7 @@ class GeminiResponseParser:
                 step.append(
                     LogprobToken(
                         token=getattr(entry, "token", ""),
-                        log_probability=float(
-                            getattr(entry, "log_probability", 0.0)
-                        ),
+                        log_probability=float(getattr(entry, "log_probability", 0.0)),
                     )
                 )
             result.top_candidates.append(step)
@@ -271,6 +273,7 @@ class GeminiResponseParser:
 # ---------------------------------------------------------------------------
 # Convenience function
 # ---------------------------------------------------------------------------
+
 
 def parse_gemini_response(
     response: Any,
