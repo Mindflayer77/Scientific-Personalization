@@ -2,6 +2,18 @@
 
 A research pipeline for training personalized language models that generate scientific hypotheses tailored to individual user personas. Starting from a Neo4j knowledge graph of research papers, it constructs SFT and DPO datasets by retrieving relevant context, generating hypothesis pairs with LLM backends (Gemini, OpenAI, DeepSeek), and simulating per-persona preferences. Models are fine-tuned with LoRA via TRL and evaluated on groundedness, relevancy, and persona adherence using an LLM judge.
 
+[![CC BY-NC 4.0][cc-by-nc-shield]][cc-by-nc]
+
+This work is licensed under a
+[Creative Commons Attribution-NonCommercial 4.0 International License][cc-by-nc].
+
+[![CC BY-NC 4.0][cc-by-nc-image]][cc-by-nc]
+
+[cc-by-nc]: https://creativecommons.org/licenses/by-nc/4.0/
+[cc-by-nc-image]: https://licensebuttons.net/l/by-nc/4.0/88x31.png
+[cc-by-nc-shield]: https://img.shields.io/badge/License-CC%20BY--NC%204.0-lightgrey.svg
+
+
 ## Repository Structure
 
 ```
@@ -192,3 +204,4 @@ Accelerate / DeepSpeed config for multi-GPU training: ZeRO Stage 2, bf16, 4 proc
 
 ### `config/config.yaml`
 Dataset generation paths (Neo4j connection, article directories, taxonomy file names, LLM model names). Copy from `config/config.yaml.example` before use.
+
