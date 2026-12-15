@@ -12,6 +12,6 @@ jobs:
       - uses: astral-sh/setup-uv@v6
       - run: uv sync --only-dev
       - run: uv run --no-sync ruff format --check .
-      - run: uv run --no-sync ruff check tests
+      - run: uv run --no-sync ruff check .
       # exit code 5: no tests collected
       - run: uv run --no-sync pytest -m "unit or component" || [ $? -eq 5 ]
