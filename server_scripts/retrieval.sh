@@ -167,7 +167,7 @@ else
     echo "Local Weaviate is ready!"
 
     echo "Restoring Weaviate collection from backup..."
-    python3 scripts/weaviate_db/import_backup.py
+    python3 corpus_setup/weaviate_db/import_backup.py
 fi
 
 # ---------------------------------------------------------------------------

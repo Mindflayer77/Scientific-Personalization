@@ -64,12 +64,6 @@ files:
   personas: "personas_all.json"
   pairs: "splits_new/dpo.csv"
 
-  taxonomy_phase1: "taxonomy_phase1_gpt-5.1.json" 
-  taxonomy_phase2: "taxonomy_phase2_gemini-3-flash-preview.jsonl"
-  taxonomy_phase3: "taxonomy_phase3_Qwen3-32B.jsonl"
-  filtered_taxonomy_phase2: "filtered_taxonomy_phase2_Qwen3-32B.jsonl"
-
-  prompt_topics: "taxonomy_phase2_gemini-3-flash-preview.jsonl"
   hypotheses: "dpo_new_hypotheses_qwen3.5.csv"
  #"context_inspection_jina-reranker-v3_gemini-2.5-pro.csv"
 

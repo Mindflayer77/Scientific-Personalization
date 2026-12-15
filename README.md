@@ -22,11 +22,10 @@ This work is licensed under a
 ├── config/                   # Dataset generation config
 ├── chat_templates/           # Custom Jinja2 chat templates
 ├── prompt_templates/         # Jinja2 templates for LLM prompts
+├── corpus_setup/             # Neo4j sampling and Weaviate database setup
 ├── notebooks/                # Analysis and evaluation notebooks
 ├── scripts/                  # Core pipeline scripts
-│   ├── dataset_generation/   # DPO dataset generation
-│   ├── taxonomy/             # AI/ML taxonomy generation
-│   └── weaviate_db/          # Vector database management
+│   └── dataset_generation/   # DPO dataset generation
 ├── scripts_2/                # Neighbourhood-based DPO pipeline
 ├── server_scripts/           # SLURM job scripts for HPC cluster
 └── src/personalization/      # Core Python package
@@ -98,44 +97,25 @@ Extracts key scientific concepts from generated prompts using the OpenAI API to 
 #### `generate_hypotheses_from_context.py`
 Generates DPO hypothesis pairs (chosen / rejected) from pre-built context CSVs. Supports three backends: local vLLM server, Gemini API, or DeepSeek API.
 
-#### `generate_hypotheses_from_subqueries_weaviate_hybrid.py`
-Retrieves relevant context from Weaviate using hybrid search (dense + sparse) over paper chunks and generates DPO hypothesis pairs via the OpenAI API.
-
 #### `retrieval.py`
 Performs hybrid retrieval from Weaviate for a set of prompts and saves context CSVs used as input for hypothesis generation.
+
+---
+
+### Corpus Setup (`corpus_setup/`)
+
+See [`corpus_setup/README.md`](corpus_setup/README.md).
 
 #### `sample_neo4j_nodes.py`
 Samples nodes and relationship edges from Neo4j into lightweight CSV files for downstream dataset construction.
 
----
-
-### Taxonomy Generation (`scripts/taxonomy/`)
-
-A three-phase pipeline that builds a structured AI/ML taxonomy used to generate diverse, frontier-level research prompts. See [`scripts/taxonomy/README.md`](scripts/taxonomy/README.md) for full details.
-
-#### `generate_taxonomy_phase1.py`
-Generates a high-level hierarchical taxonomy of AI/ML fields, sub-fields, and disciplines using the OpenAI API.
-
-#### `generate_taxonomy_phase2.py`
-Expands each discipline into PhD-level academic subjects with metadata (level, description, key subtopics) using OpenAI or Gemini.
-
-#### `filter_taxonomy_phase2.py`
-Filters the raw Phase 2 output to retain only high-value frontier and advanced subjects, with per-discipline balancing.
-
-#### `generate_taxonomy_phase3.py`
-Generates session-by-session syllabi with atomic concepts for each subject using the OpenAI API.
-
----
-
-### Weaviate Vector Database (`scripts/weaviate_db/`)
-
-#### `create_db.py`
+#### `weaviate_db/create_db.py`
 Creates the `ResearchPapers` Weaviate collection schema (text properties, no external vectorizer).
 
-#### `import_data_to_db.py`
+#### `weaviate_db/import_data_to_db.py`
 Bulk-imports paper chunks from JSON files into the Weaviate collection.
 
-#### `import_backup.py`
+#### `weaviate_db/import_backup.py`
 Restores a named Weaviate backup (e.g., a pre-built 1M-vector index) with extended timeout settings.
 
 ---
@@ -203,5 +183,5 @@ Main configuration for training and evaluation. Key sections:
 Accelerate / DeepSpeed config for multi-GPU training: ZeRO Stage 2, bf16, 4 processes.
 
 ### `config/config.yaml`
-Dataset generation paths (Neo4j connection, article directories, taxonomy file names, LLM model names). Copy from `config/config.yaml.example` before use.
+Dataset generation paths (Neo4j connection, article directories, LLM model names). Copy from `config/config.yaml.example` before use.
 
