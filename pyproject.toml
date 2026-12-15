@@ -61,6 +61,7 @@ dependencies = [
 dev = [
     "ruff>=0.14",
     "ipykernel",
+    "pytest>=9.2.0",
 ]
 
 [build-system]
@@ -72,6 +73,15 @@ where = ["src"]
 
 [tool.uv]
 default-groups = ["dev"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["--strict-markers", "--import-mode=importlib"]
+markers = [
+    "unit: one unit in isolation; touches nothing real",
+    "component: one component as a whole, closed-box, with its neighbours stubbed",
+    "integration: components working together, or with real data, models or services",
+]
 
 [tool.ruff]
 line-length = 100
