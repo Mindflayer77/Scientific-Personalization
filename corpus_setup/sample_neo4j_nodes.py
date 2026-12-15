@@ -29,7 +29,7 @@ def get_driver() -> GraphDatabase:
     password = os.getenv("NEO4J_PASSWORD")
 
     if not all([vps_ip, user, password]):
-        raise EnvironmentError(
+        raise OSError(
             "Missing Neo4j connection variables. Ensure VPS_IP, NEO4J_USER, and NEO4J_PASSWORD are set."
         )
 

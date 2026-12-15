@@ -6,12 +6,14 @@ Usage:
     python scripts/eval_baseline.py --config configs/default.yaml
 """
 
+import argparse
 import os
 import sys
-import argparse
+
+from dotenv import load_dotenv
+
 from personalization.evaluation.eval_baseline import evaluate
 from personalization.personalization_config import PersonalizationConfig
-from dotenv import load_dotenv
 
 
 def parse_args():

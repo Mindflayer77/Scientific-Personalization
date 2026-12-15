@@ -1,9 +1,9 @@
 import random
 import time
-from enum import Enum
+from enum import StrEnum
+
 from google import genai
-from google.genai.types import ThinkingConfig, GenerateContentConfig
-from api_client.gemini_parser import GeminiResponseParser
+from google.genai.types import GenerateContentConfig, ThinkingConfig
 
 """
     ****** gemini-3.1-flash-lite-preview ******
@@ -47,7 +47,7 @@ REASONING_MODELS = set(
 )
 
 
-class ThinkingLevel(str, Enum):
+class ThinkingLevel(StrEnum):
     low = "low"
     medium = "medium"
     high = "high"

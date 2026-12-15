@@ -34,22 +34,21 @@ files.hypotheses         → output CSV (relative to hypotheses_dir)
 files.prompts            → DPO prompts CSV for persona look-up
 """
 
-import os
-import re
+import argparse
+import asyncio
 import csv
 import json
-import asyncio
+import os
 import random
-import argparse
+import re
 from pathlib import Path
-from typing import Dict, List, Set, Tuple
 
 from dotenv import load_dotenv
-from tqdm import tqdm
+from jinja2 import Environment, FileSystemLoader, PrefixLoader
 from openai import AsyncOpenAI
+from tqdm import tqdm
 
 from schemas.data_generation import HypothesisResponse
-from jinja2 import Environment, FileSystemLoader, PrefixLoader
 from utils.config import CONFIG
 
 load_dotenv()
@@ -185,7 +184,7 @@ def _build_persona_desc(persona: dict) -> str:
     )
 
 
-def _split_reasoning_and_answer(content: str) -> Tuple[str, str]:
+def _split_reasoning_and_answer(content: str) -> tuple[str, str]:
     """
     Extract <think>…</think> reasoning from the content string.
     Returns (reasoning, answer_json_str).
@@ -479,7 +478,7 @@ async def generate_hypothesis(
 
 async def process_row(
     row: dict,
-    personas: Dict[str, dict],
+    personas: dict[str, dict],
     backend: str,
     semaphore: asyncio.Semaphore,
     mode: str,
@@ -487,13 +486,12 @@ async def process_row(
     openai_client: AsyncOpenAI | None = None,
     gemini_client=None,
     gemini_parser=None,
-) -> List[dict]:
+) -> list[dict]:
     """
     Process one context CSV row.
 
     Returns a list of output dicts (1 row for accepted_only, 1-2 rows for all).
     """
-    syn_raw = row.get("synthetic", "False")
 
     # Pass through all fields from the retrieval context CSV
     _RETRIEVAL_FIELDS = [
@@ -586,7 +584,6 @@ async def process_row(
     # Strategy 3 only for synthetic pairs.
     # If accepted.is_answerable is empty, skip rejected generation entirely.
     # ------------------------------------------------------------------
-    synthetic_flag = _is_synthetic(syn_raw)
 
     accepted = await generate_hypothesis(chosen_desc, chosen_prompt, chosen_context, **gen_kwargs)
     if accepted.get("status") == "failed":
@@ -623,9 +620,11 @@ async def process_row(
     #         rejected_desc, rejected_prompt, rejected_context, **gen_kwargs
     #     )
 
-    rej_results = dict(zip(rej_tasks.keys(), await asyncio.gather(*rej_tasks.values())))
+    rej_results = dict(
+        zip(rej_tasks.keys(), await asyncio.gather(*rej_tasks.values()), strict=False)
+    )
 
-    output_rows: List[dict] = []
+    output_rows: list[dict] = []
 
     # Strategy 1 row (all rows)
     # strat1 = rej_results['strat1']
@@ -677,19 +676,19 @@ async def process_row(
 # ---------------------------------------------------------------------------
 
 
-def load_context_csv(path: str) -> List[dict]:
+def load_context_csv(path: str) -> list[dict]:
     if not os.path.exists(path):
         raise FileNotFoundError(f"Context CSV not found: {path}")
-    with open(path, "r", encoding="utf-8") as f:
+    with open(path, encoding="utf-8") as f:
         return list(csv.DictReader(f))
 
 
-def load_personas(path: str) -> Dict[str, dict]:
-    with open(path, "r", encoding="utf-8") as f:
+def load_personas(path: str) -> dict[str, dict]:
+    with open(path, encoding="utf-8") as f:
         return {p["persona_id"]: p for p in json.load(f)}
 
 
-def _expected_keys(row: dict, mode: str) -> Set[tuple]:
+def _expected_keys(row: dict, mode: str) -> set[tuple]:
     """Return the set of (pair_id, strategy) keys expected for this source row."""
     pid = row["pair_id"]
     if mode == "accepted_only":
@@ -703,15 +702,15 @@ def _expected_keys(row: dict, mode: str) -> Set[tuple]:
     return expected
 
 
-def load_done_pairs(output_path: str) -> Set[Tuple[str, str]]:
+def load_done_pairs(output_path: str) -> set[tuple[str, str]]:
     """
     Return a set of (pair_id, strategy) tuples already present in the output CSV.
     For accepted_only rows the strategy field is an empty string.
     """
-    done: Set[Tuple[str, str]] = set()
+    done: set[tuple[str, str]] = set()
     if not os.path.exists(output_path):
         return done
-    with open(output_path, "r", encoding="utf-8") as f:
+    with open(output_path, encoding="utf-8") as f:
         for row in csv.DictReader(f):
             pid = row.get("pair_id", "")
             if pid:
@@ -803,7 +802,7 @@ async def main() -> None:
         from api_client.gemini_parser import GeminiResponseParser
 
         if not GEMINI_PROJECT_ID:
-            raise EnvironmentError(
+            raise OSError(
                 "Gemini backend requires PROJECT_ID env var or models.gemini_project_id in config."
             )
         gemini_client = GeminiClient(project_id=GEMINI_PROJECT_ID)
@@ -811,7 +810,7 @@ async def main() -> None:
         print(f"Gemini project   : {GEMINI_PROJECT_ID}")
     elif args.backend == "deepseek":
         if not DEEPSEEK_API_KEY:
-            raise EnvironmentError(
+            raise OSError(
                 "DeepSeek backend requires DEEPSEEK_API_KEY env var or "
                 "models.deepseek_api_key in config."
             )

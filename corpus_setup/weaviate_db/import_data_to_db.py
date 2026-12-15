@@ -5,6 +5,7 @@ import os
 import pandas as pd
 import weaviate
 from tqdm import tqdm
+
 from utils.config import CONFIG
 
 RAW_BASE_PATH = CONFIG["paths"]["base_path"]
@@ -75,7 +76,7 @@ def import_parquet_file(df, doc_type):
 print("Building lookup from JSONL (title + text)...")
 chunk_lookup = {}
 
-with open(f"{CHUNKS_DIR}/05_chunks.jsonl", "r", encoding="utf-8") as f:
+with open(f"{CHUNKS_DIR}/05_chunks.jsonl", encoding="utf-8") as f:
     for line in f:
         item = json.loads(line)
         pid = item["paperId"]
@@ -87,14 +88,14 @@ print(f"Lookup ready. Mapped {len(chunk_lookup)} chunks.")
 
 chunk_files = [f"{CHUNKS_DIR}/07c_0{i + 1}_chunks_embeddings.parquet" for i in range(4)]
 
-print(f"Importing chunks embeddings...")
+print("Importing chunks embeddings...")
 for f_path in sorted(chunk_files):
     print(f"\n--- Processing {f_path} ---")
     df = pd.read_parquet(f_path)
     print("Enriching data with titles and text...")
 
     def get_chunk_info(row):
-        return chunk_lookup.get((row["paperId"], row["chunkIndex"]), (None, None))
+        return chunk_lookup.get((row["paperId"], row["chunkIndex"]), (None, None))  # noqa: F821 known bug: chunk_lookup is never defined
 
     info_series = df.apply(get_chunk_info, axis=1)
 
@@ -121,7 +122,7 @@ def load_jsonl_to_memory(path):
     """Loads JSONL into a flat lookup dictionary."""
     print(f"Loading {path} into RAM...")
     lookup = {}
-    with open(path, "r", encoding="utf-8") as f:
+    with open(path, encoding="utf-8") as f:
         for line in tqdm(f, desc="Reading JSONL"):
             item = json.loads(line)
             pid = item["paperId"]

@@ -64,7 +64,7 @@ def get_neo4j_driver():
     user = os.getenv("NEO4J_USER")
     password = os.getenv("NEO4J_PASSWORD")
     if not all([vps_ip, user, password]):
-        raise EnvironmentError(
+        raise OSError(
             "Missing Neo4j connection variables. "
             "Ensure VPS_IP, NEO4J_USER, and NEO4J_PASSWORD are set."
         )
@@ -222,7 +222,7 @@ def main() -> None:
 
     project_id = args.project_id or os.getenv("GEMINI_PROJECT_ID_2")
     if not project_id:
-        raise EnvironmentError(
+        raise OSError(
             "GCP project ID not set. Use --project-id or set GEMINI_PROJECT_ID_2 env var."
         )
 

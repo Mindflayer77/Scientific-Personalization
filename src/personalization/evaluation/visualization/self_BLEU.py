@@ -1,10 +1,11 @@
 import json
 import os
 import textwrap
+
+import matplotlib.patches as mpatches
+import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-import matplotlib.pyplot as plt
-import matplotlib.patches as mpatches
 import seaborn as sns
 
 _DEFAULT_PERSONAS_PATH = os.path.join(
@@ -27,7 +28,7 @@ _THESIS_RC = {
 def _load_persona_labels(personas_path=None):
     """Return {persona_id: display_name} with the leading 'The ' stripped."""
     path = personas_path or _DEFAULT_PERSONAS_PATH
-    with open(path, "r", encoding="utf-8") as fh:
+    with open(path, encoding="utf-8") as fh:
         data = json.load(fh)
     labels = {}
     for p in data:
@@ -109,7 +110,7 @@ def plot_heatmap(results, save_path=None, personas_path=None):
     tick_labels = [_wrap(persona_labels.get(p, p), width=12) for p in personas]
 
     matrix = pd.DataFrame(np.zeros((n, n)), index=tick_labels, columns=tick_labels)
-    for p, lbl in zip(personas, tick_labels):
+    for p, lbl in zip(personas, tick_labels, strict=False):
         matrix.loc[lbl, lbl] = results["intra"][p]["mean"]
     for pair, data in results["inter"].items():
         p_a, p_b = [x.strip() for x in pair.split("vs")]

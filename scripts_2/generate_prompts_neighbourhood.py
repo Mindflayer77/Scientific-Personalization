@@ -129,7 +129,7 @@ def main() -> None:
 
     project_id = args.project_id or os.getenv("GEMINI_PROJECT_ID_2")
     if not project_id:
-        raise EnvironmentError(
+        raise OSError(
             "GCP project ID not set. Use --project-id or set GEMINI_PROJECT_ID_2 env var."
         )
 

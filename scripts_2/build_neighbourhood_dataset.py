@@ -40,7 +40,6 @@ from dotenv import load_dotenv
 from neo4j import GraphDatabase
 from tqdm import tqdm
 
-
 # ---------------------------------------------------------------------------
 # Environment / Neo4j helpers
 # ---------------------------------------------------------------------------
@@ -58,7 +57,7 @@ def get_driver():
     password = os.getenv("NEO4J_PASSWORD")
 
     if not all([vps_ip, user, password]):
-        raise EnvironmentError(
+        raise OSError(
             "Missing Neo4j connection variables. "
             "Ensure VPS_IP, NEO4J_USER, and NEO4J_PASSWORD are set."
         )

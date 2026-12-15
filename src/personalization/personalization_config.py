@@ -2,9 +2,9 @@
 Personalization configuration class for managing training and evaluation parameters.
 """
 
-from dataclasses import dataclass, field, asdict
-from typing import Optional, Dict, Any
-from pathlib import Path
+from dataclasses import asdict, dataclass, field
+from typing import Any
+
 import yaml
 
 
@@ -61,8 +61,8 @@ class TrainingBaselineConfig:
     """Baseline training configuration"""
 
     strategy: str = "sft"
-    adapter_path: Optional[str] = None
-    cl_adapter_path: Optional[str] = None
+    adapter_path: str | None = None
+    cl_adapter_path: str | None = None
     precompute_ref_log_probs: bool = True
 
     # Backward-compatible dict-style access (cfg.training.baseline["key"])
@@ -97,18 +97,18 @@ class LoggingConfig:
     log_dir: str = "logs"
     checkpoint_dir: str = "checkpoints"
     save_top_k: int = 3
-    early_stopping_patience: Optional[int] = None
+    early_stopping_patience: int | None = None
     wandb_project: str = "personalization-dpo"
-    wandb_entity: Optional[str] = None
-    wandb_run_name: Optional[str] = None
-    wandb_tags: Optional[list] = None
+    wandb_entity: str | None = None
+    wandb_run_name: str | None = None
+    wandb_tags: list | None = None
 
 
 @dataclass
 class EvaluationConfig:
     """Evaluation-specific configuration."""
 
-    personalized_checkpoint: Optional[str] = None
+    personalized_checkpoint: str | None = None
     max_new_tokens: int = 8192
     temperature: float = 0.6
     top_p: float = 0.95
@@ -121,7 +121,7 @@ class EvaluationConfig:
     judge_provider: str = "openai"
     # Model name for the selected provider.
     # Defaults applied per provider when None: openai→gpt-4o, deepseek→deepseek-chat, gemini→gemini-2.5-pro
-    judge_model: Optional[str] = None
+    judge_model: str | None = None
     # Kept for backwards compatibility; used as judge_model when judge_provider="openai"
     env_file: str = ".env"
     output_dir: str = "eval_results"
@@ -130,13 +130,13 @@ class EvaluationConfig:
 
     # Batch size used during generation. Overrides training.batch_size so
     # eval can use large batches (e.g. 16) while training stays at 1.
-    eval_batch_size: Optional[int] = None
+    eval_batch_size: int | None = None
     # When True, only generate responses and save them to CSV; skip LLM judging entirely.
     generation_only: bool = False
     # When True, the judge receives "<think>reasoning</think>\nanswer" instead of answer only.
     judge_use_reasoning: bool = False
     # Gemini / Vertex AI settings (only required when judge_provider="gemini")
-    gemini_project_id: Optional[str] = None
+    gemini_project_id: str | None = None
     gemini_location: str = "global"
 
 
@@ -165,7 +165,7 @@ class PersonalizationConfig:
         Returns:
             PersonalizationConfig instance
         """
-        with open(yaml_path, "r") as f:
+        with open(yaml_path) as f:
             config_dict = yaml.safe_load(f)
 
         # Extract sub-dicts as copies so we can pop 'baseline' without mutating
@@ -201,7 +201,7 @@ class PersonalizationConfig:
         with open(yaml_path, "w") as f:
             yaml.dump(config_dict, f, default_flow_style=False, sort_keys=False)
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """Convert configuration to dictionary."""
         return {
             "data": asdict(self.data),

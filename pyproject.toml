@@ -97,4 +97,4 @@ ignore = [
 known-first-party = ["personalization", "utils", "api_client", "schemas"]
 
 [tool.ruff.lint.per-file-ignores]
-"notebooks/*.ipynb" = ["E402", "F401"]
+"notebooks/*.ipynb" = ["E402", "F401", "F811"]

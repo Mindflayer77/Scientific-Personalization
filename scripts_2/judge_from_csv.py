@@ -54,6 +54,8 @@ Usage
       --wandb-project personalization-dpo
 """
 
+import argparse
+import concurrent.futures
 import csv
 import json
 import os
@@ -62,8 +64,6 @@ import re
 import sys
 import threading
 import time
-import argparse
-import concurrent.futures
 from pathlib import Path
 
 import matplotlib
@@ -630,14 +630,14 @@ def save_plots(df: pd.DataFrame, output_dir: Path, run_name: str = "") -> None:
             if len(df.get(col, pd.Series([])).dropna()) > 0
         ]
         if wr_summary:
-            labels_wr, values_wr = zip(*wr_summary)
+            labels_wr, values_wr = zip(*wr_summary, strict=False)
             colors = ["#2196F3" if v > 0.5 else "#FF7043" for v in values_wr]
             bars = axes[1].barh(labels_wr, values_wr, color=colors, height=0.4)
             axes[1].axvline(0.5, color="black", linestyle="--", linewidth=1, label="0.5 baseline")
             axes[1].set_xlim(0, 1)
             axes[1].set_xlabel("Win Rate")
             axes[1].set_title("Swap-Augmented Win Rate (trained model)", fontweight="bold")
-            for bar, val in zip(bars, values_wr):
+            for bar, val in zip(bars, values_wr, strict=False):
                 axes[1].text(
                     val + 0.01,
                     bar.get_y() + bar.get_height() / 2,
@@ -815,10 +815,9 @@ def main():
             print("ERROR: --gemini-project-id is required when --provider=gemini")
             sys.exit(1)
         project_id = args.gemini_project_id
-        api_key = None
     else:
         project_id = None
-        api_key = _resolve_api_key(args.provider, args.env_file)
+        _resolve_api_key(args.provider, args.env_file)
 
     # ── Load templates ────────────────────────────────────────────────────────
     judge_env = Environment(
@@ -866,6 +865,7 @@ def main():
             zip(
                 df["user_id"].astype(str),
                 df["persona_description"].fillna("").astype(str),
+                strict=False,
             )
         )
 

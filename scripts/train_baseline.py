@@ -9,8 +9,8 @@ Usage:
 # import unsloth
 import argparse
 
-from personalization.train.train_baselines import train
 from personalization.personalization_config import PersonalizationConfig
+from personalization.train.train_baselines import train
 
 
 def parse_args():

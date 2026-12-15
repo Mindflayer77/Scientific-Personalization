@@ -32,6 +32,8 @@ Usage
       --wandb-project personalization-dpo
 """
 
+import argparse
+import concurrent.futures
 import csv
 import json
 import os
@@ -39,8 +41,6 @@ import re
 import sys
 import threading
 import time
-import argparse
-import concurrent.futures
 from pathlib import Path
 
 import matplotlib
@@ -510,10 +510,9 @@ def main():
             print("ERROR: --gemini-project-id is required when --provider=gemini")
             sys.exit(1)
         project_id = args.gemini_project_id
-        api_key = None
     else:
         project_id = None
-        api_key = _resolve_api_key(args.provider, args.env_file)
+        _resolve_api_key(args.provider, args.env_file)
 
     # ── Load CSV ──────────────────────────────────────────────────────────────
     csv_path = Path(args.csv)
@@ -549,6 +548,7 @@ def main():
             zip(
                 df["user_id"].astype(str),
                 df["persona_description"].fillna("").astype(str),
+                strict=False,
             )
         )
 

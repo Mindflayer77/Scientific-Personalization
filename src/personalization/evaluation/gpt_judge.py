@@ -8,18 +8,18 @@ Supports three LLM providers for judging response quality:
 """
 
 import json
+import random
 import re
 import time
-import random
-from typing import Optional, Tuple
-from jinja2 import Template
+
 import openai
+from jinja2 import Template
 
 _DEEPSEEK_BASE_URL = "https://api.deepseek.com"
 
 
 def _build_judge_prompt(
-    judge_template: Optional[Template],
+    judge_template: Template | None,
     persona_description: str,
     prompt: str,
     first_response: str,
@@ -45,7 +45,7 @@ def _build_judge_prompt(
     )
 
 
-def _parse_judge_choice(result: str, randomize_order: bool) -> Optional[str]:
+def _parse_judge_choice(result: str, randomize_order: bool) -> str | None:
     result = result.strip().lower()
     if "a" in result and "b" not in result:
         judge_choice = "A"
@@ -66,9 +66,9 @@ def judge_with_openai_compatible(
     api_key: str,
     model_name: str = "gpt-4",
     max_retries: int = 3,
-    judge_template: Optional[Template] = None,
-    base_url: Optional[str] = None,
-) -> Optional[str]:
+    judge_template: Template | None = None,
+    base_url: str | None = None,
+) -> str | None:
     """Judge using any OpenAI-compatible API (OpenAI or DeepSeek)."""
     client_kwargs = {"api_key": api_key}
     if base_url:
@@ -109,8 +109,8 @@ def judge_with_gemini(
     model_name: str = "gemini-2.5-pro",
     gemini_location: str = "global",
     max_retries: int = 3,
-    judge_template: Optional[Template] = None,
-) -> Optional[str]:
+    judge_template: Template | None = None,
+) -> str | None:
     """Judge using Google Gemini via Vertex AI."""
     from personalization.api_client.gemini_client import GeminiClient
     from personalization.api_client.gemini_parser import GeminiResponseParser
@@ -155,13 +155,13 @@ def judge(
     response_b: str,
     persona_description: str,
     provider: str = "openai",
-    api_key: Optional[str] = None,
-    model_name: Optional[str] = None,
-    judge_template: Optional[Template] = None,
-    gemini_project_id: Optional[str] = None,
+    api_key: str | None = None,
+    model_name: str | None = None,
+    judge_template: Template | None = None,
+    gemini_project_id: str | None = None,
     gemini_location: str = "global",
     max_retries: int = 3,
-) -> Optional[str]:
+) -> str | None:
     """
     Unified judge dispatcher.
 
@@ -237,8 +237,8 @@ def judge_with_gpt(
     openai_api_key: str,
     model_name: str = "gpt-4",
     max_retries: int = 3,
-    judge_template: Optional[Template] = None,
-) -> Optional[str]:
+    judge_template: Template | None = None,
+) -> str | None:
     """Deprecated shim. Use ``judge()`` with provider='openai' instead."""
     return judge(
         prompt=prompt,
@@ -258,14 +258,14 @@ def judge_with_llm(
     response_a: str,
     response_b: str,
     persona_description: str,
-    api_key: Optional[str],
+    api_key: str | None,
     system_msg: str,
     user_tpl: Template,
     model_name: str,
     provider: str,
     max_retries: int = 3,
     gemini_location: str = "global",
-) -> Tuple[Optional[str], str]:
+) -> tuple[str | None, str]:
     """
     Judge two responses using separate system/user templates.
 

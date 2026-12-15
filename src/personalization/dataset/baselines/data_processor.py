@@ -1,5 +1,3 @@
-import torch
-from typing import Dict, Any
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
 
@@ -66,6 +64,7 @@ class DataProcessor:
             examples["context"],
             examples["reasoning"],
             examples["answer"],
+            strict=False,
         ):
             messages = self._format_single_sft_messages(uid, q, c, r, a)
             all_conversations.append(messages)
@@ -96,7 +95,7 @@ class DataProcessor:
         res_chosens = []
         res_rejecteds = []
 
-        for uid, question, context, reasoning_chosen, chosen, reasoning_rejected, rejected in zip(
+        for uid, question, context, reasoning_chosen, chosen, reasoning_rejected, rejected in zip(  # noqa: B007
             examples["user_id"],
             examples["question"],
             examples["context"],
@@ -104,6 +103,7 @@ class DataProcessor:
             examples["chosen"],
             examples.get("reasoning_rejected", None),
             examples["rejected"],
+            strict=False,
         ):
             # chosen = f"<think>{reasoning_chosen}</think> {chosen}" if reasoning_chosen else chosen
             # rejected = f"<think>{reasoning_rejected}</think> {rejected}" if reasoning_rejected else rejected
@@ -158,7 +158,9 @@ class DataProcessor:
         all_messages = []
         all_formatted_strings = []
         all_user_prompts = []
-        for uid, q, c in zip(examples["user_id"], examples["question"], examples["context"]):
+        for uid, q, c in zip(
+            examples["user_id"], examples["question"], examples["context"], strict=False
+        ):
             messages = self._format_single_inference_few_shot_messages(uid, q, c, few_shot_examples)
             tokenized_prompt = self.tokenizer.apply_chat_template(
                 messages,
@@ -183,7 +185,9 @@ class DataProcessor:
         all_messages = []
         all_formatted_strings = []
         all_user_prompts = []
-        for uid, q, c in zip(examples["user_id"], examples["question"], examples["context"]):
+        for uid, q, c in zip(
+            examples["user_id"], examples["question"], examples["context"], strict=False
+        ):
             messages = self._format_single_inference_messages(uid, q, c)
 
             # apply_chat_template with add_generation_prompt=True is CRITICAL.
@@ -246,7 +250,6 @@ class DataProcessor:
     def batch_format_sft_rationale(self, examples):
         """Batched SFT processor for rationale data (chosen/rationale_* columns)."""
         all_conversations = []
-        n = len(examples["user_id"])
         for uid, q, c, answer, rq, rch, rrj, rt in zip(
             examples["user_id"],
             examples["question"],
@@ -256,6 +259,7 @@ class DataProcessor:
             examples["rationale_chosen"],
             examples["rationale_rejected"],
             examples["rationale_train"],
+            strict=False,
         ):
             messages = self._format_single_sft_messages_rationale(
                 uid, q, c, answer, rq, rch, rrj, rt
@@ -326,6 +330,7 @@ class DataProcessor:
             examples["rationale_train"],
             examples.get("reasoning_chosen", None),
             examples.get("reasoning_rejected", None),
+            strict=False,
         ):
             chosen = f"<think>{reasoning_chosen}</think> {chosen}" if reasoning_chosen else chosen
             rejected = (

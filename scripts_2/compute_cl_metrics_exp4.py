@@ -35,14 +35,15 @@ CL metrics (computed on normalised scores)
 """
 
 import os
+
+import matplotlib
 import numpy as np
 import pandas as pd
-import matplotlib
 
 matplotlib.use("Agg")
-from scipy.stats import mannwhitneyu
-import matplotlib.pyplot as plt
 import matplotlib.patches as mpatches
+import matplotlib.pyplot as plt
+from scipy.stats import mannwhitneyu
 
 # ── paths ─────────────────────────────────────────────────────────────────────
 EXP_DIR = os.path.join(
@@ -707,7 +708,7 @@ def plot_cl_metrics_bar(all_results: dict, out_path: str) -> None:
     n_perm = len(perm_labels)
     fig, axes = plt.subplots(1, n_cl, figsize=(4 * n_cl, 5), sharey=False)
 
-    for ax, cl_m in zip(axes, cl_names):
+    for ax, cl_m in zip(axes, cl_names, strict=False):
         x = np.arange(len(metric_names))
         width = 0.25
         for k, pl in enumerate(perm_labels):
@@ -722,7 +723,7 @@ def plot_cl_metrics_bar(all_results: dict, out_path: str) -> None:
                 hatch=hatches[pl],
                 alpha=0.85,
             )
-            for bar, v in zip(bars, vals):
+            for bar, v in zip(bars, vals, strict=False):
                 if not np.isnan(v):
                     ax.text(
                         bar.get_x() + bar.get_width() / 2,
@@ -782,7 +783,7 @@ def main():
         print()
 
     # ── averaged metrics ──────────────────────────────────────────────────────
-    print(f"\n══ Average P1+P2+P3 ══")
+    print("\n══ Average P1+P2+P3 ══")
     avg_results: dict = {}
     for metric_name in METRICS:
         avg_results[metric_name] = {}

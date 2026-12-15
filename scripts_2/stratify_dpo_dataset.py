@@ -31,7 +31,6 @@ import random
 from collections import defaultdict
 from pathlib import Path
 
-
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
@@ -140,7 +139,7 @@ def print_stats(stats: dict) -> None:
     print(f"  Samples per pair    : {stats['per_pair_count']:,}")
     print(f"  Total output rows   : {stats['total_output_rows']:,}")
 
-    print(f"\n  Group sizes (before stratification):")
+    print("\n  Group sizes (before stratification):")
     for pair, size in sorted(stats["group_sizes_before"].items()):
         chosen, rejected = pair
         print(f"    {chosen:30s} -> {rejected:30s} : {size:,}")

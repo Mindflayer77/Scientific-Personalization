@@ -1,14 +1,15 @@
-import os
-import json
-import csv
 import asyncio
+import csv
+import json
+import os
 import random
-from tqdm import tqdm
-from openai import AsyncOpenAI
-from schemas.data_generation import ExtractedConcepts
-from jinja2 import Environment, FileSystemLoader, PrefixLoader
-from utils.config import CONFIG
 
+from jinja2 import Environment, FileSystemLoader, PrefixLoader
+from openai import AsyncOpenAI
+from tqdm import tqdm
+
+from schemas.data_generation import ExtractedConcepts
+from utils.config import CONFIG
 
 RAW_BASE_PATH = CONFIG["paths"]["base_path"]
 ABS_BASE_PATH = os.path.expanduser(RAW_BASE_PATH)
@@ -72,7 +73,7 @@ def load_pairs(pairs_path: str) -> list[dict]:
     """Load all rows from the DPO prompts CSV."""
     if not os.path.exists(pairs_path):
         raise FileNotFoundError(f"Prompts file not found at: {pairs_path}")
-    with open(pairs_path, "r", encoding="utf-8") as f:
+    with open(pairs_path, encoding="utf-8") as f:
         return list(csv.DictReader(f))
 
 
@@ -81,7 +82,7 @@ def load_completed_pairs(output_file: str) -> set[str]:
     done: set[str] = set()
     if not os.path.exists(output_file):
         return done
-    with open(output_file, "r", encoding="utf-8") as f:
+    with open(output_file, encoding="utf-8") as f:
         for row in csv.DictReader(f):
             if row.get("pair_id"):
                 done.add(row["pair_id"])

@@ -6,14 +6,13 @@ and baseline models during evaluation.
 """
 
 import torch
-from typing import List, Dict, Tuple
 from transformers import PreTrainedTokenizer
 
 # Qwen3 </think> end-of-thinking token ID
 _THINK_END_TOKEN_ID = 151668
 
 
-def _split_thinking(output_ids: List[int], tokenizer) -> Tuple[str, str]:
+def _split_thinking(output_ids: list[int], tokenizer) -> tuple[str, str]:
     """
     Split raw generated token IDs into (reasoning, answer).
 
@@ -34,7 +33,7 @@ def _split_thinking(output_ids: List[int], tokenizer) -> Tuple[str, str]:
 
 def generate_with_baseline_model(
     model,
-    baseline_prompts: List[str],
+    baseline_prompts: list[str],
     tokenizer: PreTrainedTokenizer,
     max_new_tokens: int = 8192,
     temperature: float = 0.6,
@@ -42,7 +41,7 @@ def generate_with_baseline_model(
     top_k: int = 20,
     min_p: float = 0.0,
     device: str = "cuda",
-) -> Tuple[List[str], List[str]]:
+) -> tuple[list[str], list[str]]:
     """
     Generate responses using the baseline pretrained model.
 

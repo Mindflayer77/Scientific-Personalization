@@ -1,7 +1,8 @@
 import os
 import sys
-import yaml
 from pathlib import Path
+
+import yaml
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 CONFIG_PATH = PROJECT_ROOT / "config" / "config.yaml"
@@ -22,10 +23,9 @@ def load_config(config_path: Path = CONFIG_PATH) -> dict:
                            it prompts the user to create it from the example.
     """
     if not config_path.exists():
-        example_path = config_path.with_suffix(".yaml.example")
         raise FileNotFoundError()
 
-    with open(config_path, "r") as f:
+    with open(config_path) as f:
         config = yaml.safe_load(f)
     return config
 

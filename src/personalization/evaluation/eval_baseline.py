@@ -1,15 +1,16 @@
-import wandb
-import pandas as pd
 from pathlib import Path
-from tqdm import tqdm
-from jinja2 import Environment, FileSystemLoader, select_autoescape
 
-from personalization.models.baselines.factory import BaselineFactory
+import pandas as pd
+import wandb
+from jinja2 import Environment, FileSystemLoader, select_autoescape
+from tqdm import tqdm
+
 from personalization.dataset.baselines.data_loader import DatasetLoader
 from personalization.dataset.baselines.data_processor import DataProcessor
-from personalization.personalization_config import PersonalizationConfig
 from personalization.evaluation.generation import generate_with_baseline_model
 from personalization.evaluation.gpt_judge import judge
+from personalization.models.baselines.factory import BaselineFactory
+from personalization.personalization_config import PersonalizationConfig
 
 # Paths resolved relative to this file: src/personalization/evaluation/eval_baseline.py
 _EVAL_DIR = Path(__file__).resolve().parent
@@ -662,7 +663,7 @@ def evaluate(cfg: PersonalizationConfig, api_key: str = None):
                 contexts.append(c)
 
             if not _first_base_prompt_printed:
-                print(f"\n" + "=" * 60)
+                print("\n" + "=" * 60)
                 print(f"[DEBUG] First base-model prompt ({mode_name}) after apply_chat_template:")
                 print("=" * 60)
                 print(base_prompts[0])

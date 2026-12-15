@@ -1,8 +1,8 @@
-from itertools import combinations
 from concurrent.futures import ProcessPoolExecutor, as_completed
-from nltk.translate.bleu_score import sentence_bleu, SmoothingFunction
+from itertools import combinations
+
 import numpy as np
-from sacrebleu.tokenizers.tokenizer_13a import Tokenizer13a
+from nltk.translate.bleu_score import SmoothingFunction, sentence_bleu
 from tqdm import tqdm
 
 _smoother = SmoothingFunction().method1

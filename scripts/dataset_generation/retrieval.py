@@ -1,24 +1,23 @@
-import os
 import ast
 import asyncio
-import json
-import random
-import torch
 import csv
-import httpx
-from urllib.parse import urlparse
-from typing import Dict, List
+import json
+import os
+import random
 from dataclasses import dataclass, field
-from tqdm import tqdm
-from openai import AsyncOpenAI
+from urllib.parse import urlparse
+
+import httpx
+import torch
 import weaviate
 import weaviate.classes as wvc
-from schemas.data_generation import HypothesisResponse
-from jinja2 import Environment, FileSystemLoader, PrefixLoader
-from api_client.gemini_parser import GeminiResponseParser
-from api_client.gemini_client import GeminiClient
 from dotenv import load_dotenv
+from jinja2 import Environment, FileSystemLoader, PrefixLoader
+from openai import AsyncOpenAI
+from tqdm import tqdm
 from transformers import AutoTokenizer
+
+from api_client.gemini_parser import GeminiResponseParser
 from utils.config import CONFIG
 
 # Resolve env files from repository root (scripts/dataset_generation/../../)
@@ -94,7 +93,7 @@ RERANKER_USE_INSTRUCTION: bool = CONFIG.get("retrieval", {}).get("reranker_use_i
 # The defaults below match the docker-compose in this project.
 WEAVIATE_COLLECTION = CONFIG.get("weaviate", {}).get("collection", "ResearchPapers")
 # Restrict ANN search to these `type` values.  Set to [] to search all types.
-WEAVIATE_DOC_TYPES: List[str] = CONFIG.get("weaviate", {}).get("doc_types", ["CHUNK"])
+WEAVIATE_DOC_TYPES: list[str] = CONFIG.get("weaviate", {}).get("doc_types", ["CHUNK"])
 
 # Connection mode:
 #   - remote: connect to externally hosted Weaviate (VPS_IP/.env_db)
@@ -275,7 +274,7 @@ class WeaviateRetriever:
     def __init__(
         self,
         collection_name: str,
-        doc_types: List[str],
+        doc_types: list[str],
         host: str = "localhost",
         port: int = 8080,
         grpc_port: int = 50051,
@@ -328,8 +327,8 @@ class WeaviateRetriever:
         query_text: str,
         query_vector: torch.Tensor,
         top_k: int,
-        excluded_paper_ids: List[str] | None = None,
-    ) -> List[RankedChunk]:
+        excluded_paper_ids: list[str] | None = None,
+    ) -> list[RankedChunk]:
         """
                 Run retrieval in the configured mode and return up to top_k RankedChunks.
 
@@ -355,7 +354,7 @@ class WeaviateRetriever:
         top_k : int
             Maximum number of results to return.
         """
-        vec: List[float] = query_vector.squeeze().cpu().tolist()
+        vec: list[float] = query_vector.squeeze().cpu().tolist()
 
         # Optional property filter on `type`
         filters = None
@@ -388,7 +387,7 @@ class WeaviateRetriever:
                 return_metadata=wvc.query.MetadataQuery(score=True, distance=True),
             )
 
-        results: List[RankedChunk] = []
+        results: list[RankedChunk] = []
         for obj in response.objects:
             props = obj.properties
             paper_id = props.get("paperId", "")
@@ -447,10 +446,10 @@ class VLLMReranker:
     async def rerank(
         self,
         query: str,
-        candidates: List[RankedChunk],
+        candidates: list[RankedChunk],
         top_n: int,
         client: httpx.AsyncClient,
-    ) -> List[RankedChunk]:
+    ) -> list[RankedChunk]:
         documents = [rc.chunk.content for rc in candidates]
         print("Total character length of retrieved documents:", sum(len(d) for d in documents))
 
@@ -563,7 +562,7 @@ def _serialize_usage(usage) -> str:
 def load_concepts(concepts_path: str) -> list[dict]:
     if not os.path.exists(concepts_path):
         raise FileNotFoundError(f"Concepts file not found at: {concepts_path}")
-    with open(concepts_path, "r", encoding="utf-8") as f:
+    with open(concepts_path, encoding="utf-8") as f:
         return list(csv.DictReader(f))
 
 
@@ -571,14 +570,14 @@ def load_completed_pairs(output_file: str) -> set[str]:
     done: set[str] = set()
     if not os.path.exists(output_file):
         return done
-    with open(output_file, "r", encoding="utf-8") as f:
+    with open(output_file, encoding="utf-8") as f:
         for row in csv.DictReader(f):
             if row.get("pair_id"):
                 done.add(row["pair_id"])
     return done
 
 
-def _parse_concepts(raw) -> List[str]:
+def _parse_concepts(raw) -> list[str]:
     if isinstance(raw, list):
         return raw
     if isinstance(raw, str):
@@ -595,21 +594,21 @@ def _parse_concepts(raw) -> List[str]:
 
 def load_exclusion_registry(path: str) -> dict[str, list[str]]:
     """Load pair_id → [excluded_node_ids] mapping from JSON."""
-    with open(path, "r", encoding="utf-8") as f:
+    with open(path, encoding="utf-8") as f:
         return json.load(f)
 
 
 def build_node_to_paper_id(classifications_path: str) -> dict[str, str]:
     """Build node_id → paperId mapping from classifications CSV."""
     mapping: dict[str, str] = {}
-    with open(classifications_path, "r", encoding="utf-8") as f:
+    with open(classifications_path, encoding="utf-8") as f:
         for row in csv.DictReader(f):
             if row.get("node_id") and row.get("paperId"):
                 mapping[row["node_id"]] = row["paperId"]
     return mapping
 
 
-def _resolve_queries(concepts: List[str], original_query: str, query_source: str) -> List[str]:
+def _resolve_queries(concepts: list[str], original_query: str, query_source: str) -> list[str]:
     """Resolve retrieval queries from config mode and available concepts."""
     if query_source == "original":
         return [original_query]
@@ -622,15 +621,15 @@ def _resolve_queries(concepts: List[str], original_query: str, query_source: str
 
 
 async def _retrieve_rerank_per_query(
-    concepts: List[str],
+    concepts: list[str],
     original_query: str,
     query_source: str,
     embedder: VLLMEmbedder,
     retriever: WeaviateRetriever,
     reranker: VLLMReranker,
     http_client: httpx.AsyncClient,
-    excluded_paper_ids: List[str] | None = None,
-) -> List[RankedChunk]:
+    excluded_paper_ids: list[str] | None = None,
+) -> list[RankedChunk]:
     """
     Implements per-subquery hybrid retrieval + reranking:
 
@@ -691,7 +690,7 @@ async def _retrieve_rerank_per_query(
     # Qi or its chunk is already in the global pool.  After all Qi's are
     # processed, any unfilled slots are gap-filled from the global reranked pool.
     seen_chunk_keys: set = set()
-    merged_chunks: List[RankedChunk] = []
+    merged_chunks: list[RankedChunk] = []
     total_deficit = 0  # unfilled slots across all Qi's (due to score threshold or empty retrieval)
 
     for qi in queries:
@@ -898,13 +897,13 @@ async def _retrieve_rerank_per_query(
 
 
 async def _retrieve_and_dedup(
-    concepts: List[str],
+    concepts: list[str],
     original_query: str,
     query_source: str,
     embedder: VLLMEmbedder,
     retriever: WeaviateRetriever,
-    excluded_paper_ids: List[str] | None = None,
-) -> List[RankedChunk]:
+    excluded_paper_ids: list[str] | None = None,
+) -> list[RankedChunk]:
     """
     For each concept:
       1. Embed it on-the-fly via vLLM.
@@ -919,7 +918,7 @@ async def _retrieve_and_dedup(
     Deduplicates across concepts by (doc_id, chunk_id), keeping the first hit.
     """
     seen_ids: set = set()
-    unique_chunks: List[RankedChunk] = []
+    unique_chunks: list[RankedChunk] = []
 
     queries = _resolve_queries(concepts, original_query, query_source)
 
@@ -1021,7 +1020,7 @@ async def process_item(
         # ------------------------------------------------------------------
         # Build context string and metadata
         # ------------------------------------------------------------------
-        def _build_context(chunks: List[RankedChunk]):
+        def _build_context(chunks: list[RankedChunk]):
             ctx_str = "\n\n".join(
                 f"[Source: Document ID: {rc.chunk.metadata.get('doc_id', 'Unknown')}, "
                 f"Chunk ID: {rc.chunk.chunk_id}]\n{rc.chunk.content}"
@@ -1041,10 +1040,10 @@ async def process_item(
 
         chosen_ctx, chosen_meta = _build_context(chosen_chunks)
 
-        def _avg_score(chunks: List[RankedChunk]) -> float:
+        def _avg_score(chunks: list[RankedChunk]) -> float:
             return round(sum(rc.score for rc in chunks) / len(chunks), 4) if chunks else 0.0
 
-        def _avg_score_per_concept(chunks: List[RankedChunk]) -> dict:
+        def _avg_score_per_concept(chunks: list[RankedChunk]) -> dict:
             per_concept: dict[str, list[float]] = {}
             for rc in chunks:
                 per_concept.setdefault(rc.source_concept, []).append(rc.score)

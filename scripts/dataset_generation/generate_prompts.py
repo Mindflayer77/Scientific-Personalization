@@ -1,15 +1,16 @@
-import os
-import json
-import csv
 import asyncio
+import csv
+import json
+import os
 import random
 from pathlib import Path
-from tqdm import tqdm
+
 from dotenv import load_dotenv
-from openai import AsyncOpenAI
-from neo4j import GraphDatabase
-from schemas.data_generation import SyntheticUserPrompt
 from jinja2 import Environment, FileSystemLoader, PrefixLoader
+from neo4j import GraphDatabase
+from openai import AsyncOpenAI
+from tqdm import tqdm
+
 from utils.config import CONFIG
 
 RAW_BASE_PATH = CONFIG["paths"]["base_path"]
@@ -27,7 +28,7 @@ NEO4J_URI = os.getenv("NEO4J_URI")
 if not NEO4J_URI:
     vps_ip = os.getenv("VPS_IP")
     if not vps_ip:
-        raise EnvironmentError("Missing NEO4J_URI or VPS_IP in .env_db")
+        raise OSError("Missing NEO4J_URI or VPS_IP in .env_db")
     NEO4J_URI = f"bolt://{vps_ip}:7687"
 
 NEO4J_USER = os.getenv("NEO4J_USER") or CONFIG["neo4j"]["user"]
@@ -89,13 +90,13 @@ CSV_FIELDNAMES = [
 
 
 def load_personas(personas_path: str):
-    with open(personas_path, "r", encoding="utf-8") as f:
+    with open(personas_path, encoding="utf-8") as f:
         return json.load(f)
 
 
 def load_pairs(pairs_path: str):
     pairs = []
-    with open(pairs_path, "r", encoding="utf-8") as f:
+    with open(pairs_path, encoding="utf-8") as f:
         reader = csv.DictReader(f)
         for row in reader:
             pairs.append(row)
@@ -107,7 +108,7 @@ def load_processed_pairs(output_path: str):
     processed_pairs = set()
     if os.path.exists(output_path):
         try:
-            with open(output_path, "r", encoding="utf-8") as f:
+            with open(output_path, encoding="utf-8") as f:
                 reader = csv.DictReader(f)
                 for row in reader:
                     if row and row.get("pair_id"):
@@ -366,11 +367,11 @@ async def main():
         driver.close()
 
     print("-" * 30)
-    print(f"Summary:")
+    print("Summary:")
     print(f"  Total Attempted : {len(tasks)}")
     print(f"  Successful      : {success_count}")
     print(f"  Failed          : {fail_count}")
-    print(f"Token Usage:")
+    print("Token Usage:")
     print(f"  Input tokens    : {token_stats['input_tokens']:,}")
     print(f"  Output tokens   : {token_stats['output_tokens']:,}")
     print(f"  Reasoning tokens: {token_stats['reasoning_tokens']:,}")

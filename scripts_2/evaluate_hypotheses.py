@@ -556,17 +556,13 @@ def main() -> None:
     if provider == LLMProvider.gemini:
         project_id = args.project_id or os.getenv("GEMINI_PROJECT_ID_2") or os.getenv("PROJECT_ID")
         if not project_id:
-            raise EnvironmentError(
-                "GCP project ID not found. Use --project-id or set GEMINI_PROJECT_ID_2."
-            )
+            raise OSError("GCP project ID not found. Use --project-id or set GEMINI_PROJECT_ID_2.")
     else:
         if OpenAI is None:
             raise ImportError("openai package is not installed. Run: pip install openai")
         openai_api_key = args.openai_api_key or os.getenv("CLARIN_API_KEY")
         if not openai_api_key:
-            raise EnvironmentError(
-                "OpenAI API key not found. Use --openai-api-key or set OPENAI_API_KEY."
-            )
+            raise OSError("OpenAI API key not found. Use --openai-api-key or set OPENAI_API_KEY.")
         project_id = None  # not used for OpenAI
 
     # Load personas
@@ -606,7 +602,6 @@ def main() -> None:
             if provider == LLMProvider.gemini:
                 thread_local.client = GeminiClient(project_id=project_id, location=args.location)
             else:
-                openai_kwargs: dict = {"api_key": openai_api_key}
                 thread_local.client = OpenAI(api_key="EMPTY", base_url="http://localhost:8000/v1")
                 # thread_local.client = OpenAI(
                 #     api_key=os.getenv("DEEPSEEK_API_KEY"),

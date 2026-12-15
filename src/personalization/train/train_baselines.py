@@ -1,12 +1,14 @@
 import os
+
 import wandb
-from personalization.models.baselines.factory import BaselineFactory
-from personalization.train.baselines.strategies import SFTStrategy, DPOStrategy
+from dotenv import load_dotenv
+from huggingface_hub import login
+
 from personalization.dataset.baselines.data_loader import DatasetLoader
 from personalization.dataset.baselines.data_processor import DataProcessor
+from personalization.models.baselines.factory import BaselineFactory
 from personalization.personalization_config import PersonalizationConfig
-from huggingface_hub import login
-from dotenv import load_dotenv
+from personalization.train.baselines.strategies import DPOStrategy, SFTStrategy
 
 load_dotenv()
 

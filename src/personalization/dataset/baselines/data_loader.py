@@ -1,4 +1,5 @@
 import json
+
 import pandas as pd
 from datasets import Dataset, DatasetDict
 
@@ -13,7 +14,7 @@ class DatasetLoader:
         self.persona_path = persona_path
 
     def load_persona_map(self) -> dict:
-        with open(self.persona_path, "r") as f:
+        with open(self.persona_path) as f:
             personas = json.load(f)
         return {u["persona_id"]: u for u in personas}
 
