@@ -54,11 +54,8 @@ from dotenv import load_dotenv
 from jinja2 import Environment, FileSystemLoader
 from tqdm import tqdm
 
-# Make sure src/ and scripts_2/ are importable when running from project root
+# Make sure src/ is importable when running from project root
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-
-from render_few_shot import render_chosen, render_rejected
 
 from api_client.gemini_client import GeminiClient, ThinkingLevel
 from api_client.gemini_parser import GeminiResponseParser
@@ -524,8 +521,6 @@ def main() -> None:
             )
 
         persona_text = build_persona_text(persona, persona_template)
-        # few_shot_block = render_rejected(persona_id)
-        # system_msg = rejected_system_template.render(persona=persona_text, few_shot_block=few_shot_block)
         system_msg = rejected_system_template.render(persona=persona_text)
 
         user_msg = rejected_user_template.render(query=question, context=context)
