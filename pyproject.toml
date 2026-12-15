@@ -14,21 +14,14 @@ dependencies = [
     "peft",
     "bitsandbytes",
     "deepspeed",
-    "unsloth",
-    "liger-kernel",
     # Data & logging
     "datasets",
     "huggingface-hub",
     "wandb",
-    "tensorboard",
     # LLM APIs & inference
     "openai",
     "google-genai>=1.0.0",
     "httpx",
-    # LangChain ecosystem
-    "langchain-openai",
-    "langchain-core",
-    "langchain-google-genai",
     # Data science & NLP
     "numpy",
     "pandas",
@@ -37,11 +30,6 @@ dependencies = [
     "nltk",
     "sentence-transformers",
     "sacrebleu",
-    "bert-score",
-    "keybert",
-    "umap-learn",
-    # Evaluation
-    "ragas",
     # Visualization
     "matplotlib",
     "seaborn",
@@ -54,7 +42,6 @@ dependencies = [
     "Jinja2",
     "PyYAML",
     "tqdm",
-    "json-repair",
 ]
 
 [dependency-groups]
