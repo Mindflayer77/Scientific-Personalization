@@ -1,9 +1,10 @@
 import random
 import time
-from enum import StrEnum
 
 from google import genai
 from google.genai.types import GenerateContentConfig, ThinkingConfig
+
+from scientific_personalization.llm.gemini import ThinkingLevel
 
 """
     ****** gemini-3.1-flash-lite-preview ******
@@ -45,12 +46,6 @@ REASONING_MODELS = set(
         "gemini-2.5-pro",
     ]
 )
-
-
-class ThinkingLevel(StrEnum):
-    low = "low"
-    medium = "medium"
-    high = "high"
 
 
 class GeminiClient:
