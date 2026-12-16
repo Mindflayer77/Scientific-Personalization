@@ -2189,10 +2189,15 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
+    { name = "google-genai" },
     { name = "ipykernel" },
     { name = "jinja2" },
+    { name = "pandas" },
+    { name = "pydantic" },
     { name = "pytest" },
+    { name = "pyyaml" },
     { name = "ruff" },
+    { name = "tqdm" },
 ]
 
 [package.metadata]
@@ -2230,10 +2235,15 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "google-genai", specifier = ">=1.0.0" },
     { name = "ipykernel" },
     { name = "jinja2" },
+    { name = "pandas" },
+    { name = "pydantic" },
     { name = "pytest", specifier = ">=9.2.0" },
+    { name = "pyyaml" },
     { name = "ruff", specifier = ">=0.14" },
+    { name = "tqdm" },
 ]
 
 [[package]]

@@ -5,6 +5,22 @@ import pytest
 REPOSITORY_ROOT = Path(__file__).resolve().parent.parent
 DATA_ROOT = REPOSITORY_ROOT / "data"
 CHARACTERIZATION_ROOT = REPOSITORY_ROOT / "tests" / "fixtures" / "characterization"
+LIVE_API_OPTION = "--run-live-api"
+
+
+def pytest_addoption(parser: pytest.Parser) -> None:
+    parser.addoption(
+        LIVE_API_OPTION, action="store_true", help="also run the tests that call paid APIs"
+    )
+
+
+def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
+    if config.getoption(LIVE_API_OPTION):
+        return
+    skip_live_api = pytest.mark.skip(reason=f"calls a paid API; run with {LIVE_API_OPTION}")
+    for item in items:
+        if item.get_closest_marker("live_api"):
+            item.add_marker(skip_live_api)
 
 
 @pytest.fixture(scope="session")

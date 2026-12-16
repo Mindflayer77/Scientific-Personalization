@@ -50,6 +50,11 @@ dev = [
     "ipykernel",
     "pytest>=9.2.0",
     "Jinja2",
+    "google-genai>=1.0.0",
+    "pandas",
+    "pydantic",
+    "PyYAML",
+    "tqdm",
 ]
 
 [build-system]
@@ -70,6 +75,7 @@ markers = [
     "unit: one unit in isolation; touches nothing real",
     "component: one component as a whole, closed-box, with its neighbours stubbed",
     "integration: components working together, or with real data, models or services",
+    "live_api: calls a paid external API; skipped unless pytest runs with --run-live-api",
 ]
 
 [tool.ruff]
