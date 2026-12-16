@@ -28,11 +28,14 @@ This work is licensed under a
 │   └── dataset_generation/   # DPO dataset generation
 ├── scripts_2/                # Neighbourhood-based DPO pipeline
 ├── server_scripts/           # SLURM job scripts for HPC cluster
-└── src/personalization/      # Core Python package
-    ├── api_client/           # Gemini API client
+└── src/scientific_personalization/  # Core Python package
+    ├── api_client/           # Gemini API client of the evaluation judge in eval_baseline
     ├── dataset/              # Dataset loading and processing
     ├── evaluation/           # Evaluation logic and metrics
+    ├── llm/                  # Gemini API client
+    ├── method1/              # Method 1 configuration and response schemas
     ├── models/               # Model factory (LoRA / base)
+    ├── personas/             # Persona loading and rendering
     └── train/                # SFT and DPO training strategies
 ```
 

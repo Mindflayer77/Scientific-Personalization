@@ -48,8 +48,10 @@ from jinja2 import Environment, FileSystemLoader, PrefixLoader
 from openai import AsyncOpenAI
 from tqdm import tqdm
 
-from schemas.data_generation import HypothesisResponse
-from utils.config import CONFIG
+from scientific_personalization.llm.gemini_client import GeminiClient
+from scientific_personalization.llm.gemini_parser import GeminiResponseParser
+from scientific_personalization.method1.config import CONFIG
+from scientific_personalization.method1.response_schemas import HypothesisResponse
 
 load_dotenv()
 
@@ -798,9 +800,6 @@ async def main() -> None:
     gemini_parser = None
 
     if args.backend == "gemini":
-        from api_client.gemini_client import GeminiClient
-        from api_client.gemini_parser import GeminiResponseParser
-
         if not GEMINI_PROJECT_ID:
             raise OSError(
                 "Gemini backend requires PROJECT_ID env var or models.gemini_project_id in config."

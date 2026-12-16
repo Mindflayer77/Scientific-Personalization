@@ -8,8 +8,8 @@ from jinja2 import Environment, FileSystemLoader, PrefixLoader
 from openai import AsyncOpenAI
 from tqdm import tqdm
 
-from schemas.data_generation import ExtractedConcepts
-from utils.config import CONFIG
+from scientific_personalization.method1.config import CONFIG
+from scientific_personalization.method1.response_schemas import ExtractedConcepts
 
 RAW_BASE_PATH = CONFIG["paths"]["base_path"]
 ABS_BASE_PATH = os.path.expanduser(RAW_BASE_PATH)

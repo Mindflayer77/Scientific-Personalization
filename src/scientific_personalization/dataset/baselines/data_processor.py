@@ -1,18 +1,23 @@
+from pathlib import Path
+
 from jinja2 import Environment, FileSystemLoader, select_autoescape
+
+from scientific_personalization.personas.describer import PersonaDescriber
+from scientific_personalization.personas.registry import PersonaRegistry
 
 
 class DataProcessor:
     """Transforms raw data into model-ready formats."""
 
-    def __init__(self, tokenizer, persona_map: dict, templates_dir: str):
+    def __init__(self, tokenizer, personas: PersonaRegistry, templates_dir: str):
         self.tokenizer = tokenizer
-        self.persona_map = persona_map
+        self.personas = personas
+        self.persona_describer = PersonaDescriber.for_training(Path(templates_dir))
         env = Environment(
             loader=FileSystemLoader(str(templates_dir)),
             autoescape=select_autoescape([]),
             keep_trailing_newline=True,
         )
-        self.persona_alingment_template = env.get_template("persona_template_2.j2")
         self.system_prompt_template = env.get_template("hypotheses_2/system.j2")
         self.system_inference_template = env.get_template("hypotheses_2/system.j2")
         self.system_few_shot_template = env.get_template("hypotheses_2/system_few_shot.j2")
@@ -24,18 +29,7 @@ class DataProcessor:
         )
 
     def _build_persona_instr(self, user_id: str) -> str:
-        """Render persona details using persona_template.j2."""
-        p = self.persona_map.get(user_id, {})
-        return self.persona_alingment_template.render(
-            display_name=p.get("display_name", "Researcher"),
-            core_philosophy=p.get("core_philosophy", "Scientific Rigor"),
-            areas_of_expertise=p.get("areas_of_expertise", ["General Science"]),
-            communication_style=p.get("communication_style", "Formal"),
-            what_i_look_for=p.get("what_i_look_for", []),
-            what_i_reject=p.get("what_i_reject", []),
-            hypothesis_signature=p.get("hypothesis_signature", []),
-            vocabulary_markers=p.get("vocabulary_markers", []),
-        )
+        return self.persona_describer.describe(self.personas.get(user_id))
 
     def _format_single_sft_messages(self, user_id, question, context, reasoning, answer):
         """Creates a list of dictionaries for one conversation."""

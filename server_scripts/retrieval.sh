@@ -16,7 +16,7 @@ source ~/disk/venvs/pnw/bin/activate
 
 # ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-GET_CONFIG="python3 src/utils/config.py"
+GET_CONFIG="python3 -m scientific_personalization.method1.config"
 
 MY_DISK=$($GET_CONFIG paths.base_path)
 WEAVIATE_MODE=$($GET_CONFIG weaviate.mode 2>/dev/null | tr '[:upper:]' '[:lower:]')

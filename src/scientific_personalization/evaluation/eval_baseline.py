@@ -5,16 +5,17 @@ import wandb
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 from tqdm import tqdm
 
-from personalization.dataset.baselines.data_loader import DatasetLoader
-from personalization.dataset.baselines.data_processor import DataProcessor
-from personalization.evaluation.generation import generate_with_baseline_model
-from personalization.evaluation.gpt_judge import judge
-from personalization.models.baselines.factory import BaselineFactory
-from personalization.personalization_config import PersonalizationConfig
+from scientific_personalization.dataset.baselines.data_loader import DatasetLoader
+from scientific_personalization.dataset.baselines.data_processor import DataProcessor
+from scientific_personalization.evaluation.generation import generate_with_baseline_model
+from scientific_personalization.evaluation.gpt_judge import judge
+from scientific_personalization.models.baselines.factory import BaselineFactory
+from scientific_personalization.personalization_config import PersonalizationConfig
+from scientific_personalization.personas.registry import PersonaRegistry
 
-# Paths resolved relative to this file: src/personalization/evaluation/eval_baseline.py
+# Paths resolved relative to this file: src/scientific_personalization/evaluation/eval_baseline.py
 _EVAL_DIR = Path(__file__).resolve().parent
-_PROJECT_ROOT = _EVAL_DIR.parents[2]  # …/pers2/Personalization
+_PROJECT_ROOT = _EVAL_DIR.parents[2]
 _TEMPLATES_DATA = _PROJECT_ROOT / "prompt_templates" / "data_generation"
 _TEMPLATES_EVAL = _PROJECT_ROOT / "prompt_templates" / "evaluation"
 
@@ -179,27 +180,24 @@ def evaluate(cfg: PersonalizationConfig, api_key: str = None):
             cfg.data.baseline.get("rationale_dpo_train", cfg.data.baseline["dpo_train"]),
             cfg.data.baseline.get("rationale_dpo_val", cfg.data.baseline["dpo_val"]),
             cfg.data.baseline.get("rationale_dpo_test", cfg.data.baseline["dpo_test"]),
-            cfg.data.baseline["personas_path"],
         )
     elif strategy == "sft":
         loader = DatasetLoader(
             cfg.data.baseline["sft_train"],
             cfg.data.baseline["sft_val"],
             cfg.data.baseline["sft_test"],
-            cfg.data.baseline["personas_path"],
         )
     else:  # dpo / sft+dpo
         loader = DatasetLoader(
             cfg.data.baseline["dpo_train"],
             cfg.data.baseline["sft_val"],
             cfg.data.baseline["dpo_test"],
-            cfg.data.baseline["personas_path"],
         )
 
-    personas_map = loader.load_persona_map()
+    personas = PersonaRegistry.load(Path(cfg.data.baseline["personas_path"]))
 
     # ── DataProcessor (loads Jinja2 templates) ────────────────────────────────
-    processor = DataProcessor(tokenizer, personas_map, str(_TEMPLATES_DATA))
+    processor = DataProcessor(tokenizer, personas, str(_TEMPLATES_DATA))
 
     # ── Judge template ────────────────────────────────────────────────────────
     if not generation_only:

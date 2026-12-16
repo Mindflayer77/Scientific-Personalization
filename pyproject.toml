@@ -1,5 +1,5 @@
 [project]
-name = "personalization"
+name = "scientific-personalization"
 version = "0.1.0"
 description = "Personalized scientific hypothesis generation via SFT/DPO"
 readme = "README.md"
@@ -49,6 +49,7 @@ dev = [
     "ruff>=0.14",
     "ipykernel",
     "pytest>=9.2.0",
+    "Jinja2",
 ]
 
 [build-system]
@@ -63,6 +64,7 @@ default-groups = ["dev"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["src"]
 addopts = ["--strict-markers", "--import-mode=importlib"]
 markers = [
     "unit: one unit in isolation; touches nothing real",
@@ -94,7 +96,7 @@ ignore = [
 ]
 
 [tool.ruff.lint.isort]
-known-first-party = ["personalization", "utils", "api_client", "schemas"]
+known-first-party = ["scientific_personalization"]
 
 [tool.ruff.lint.per-file-ignores]
 "notebooks/*.ipynb" = ["E402", "F401", "F811"]

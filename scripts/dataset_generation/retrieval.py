@@ -17,8 +17,8 @@ from openai import AsyncOpenAI
 from tqdm import tqdm
 from transformers import AutoTokenizer
 
-from api_client.gemini_parser import GeminiResponseParser
-from utils.config import CONFIG
+from scientific_personalization.llm.gemini_parser import GeminiResponseParser
+from scientific_personalization.method1.config import CONFIG
 
 # Resolve env files from repository root (scripts/dataset_generation/../../)
 _PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))

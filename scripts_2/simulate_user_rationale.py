@@ -59,21 +59,21 @@ from dotenv import load_dotenv
 from jinja2 import Environment, FileSystemLoader
 from tqdm import tqdm
 
+from scientific_personalization.personas.describer import PersonaDescriber
+from scientific_personalization.personas.persona import Persona
+from scientific_personalization.personas.registry import PersonaRegistry
+
 # ---------------------------------------------------------------------------
-# Path bootstrap
+# Paths
 # ---------------------------------------------------------------------------
 _SCRIPT_DIR = Path(__file__).resolve().parent
 _REPO_ROOT = _SCRIPT_DIR.parent
 _DATA_GEN = _REPO_ROOT / "prompt_templates" / "data_generation"
 _SIM_TEMPLATES = _REPO_ROOT / "prompt_templates" / "simulation"
-_SRC = _REPO_ROOT / "src"
-
-if str(_SRC) not in sys.path:
-    sys.path.insert(0, str(_SRC))
 
 try:
-    from api_client.gemini_client import GeminiClient, ThinkingLevel  # noqa: E402
-    from api_client.gemini_parser import GeminiResponseParser  # noqa: E402
+    from scientific_personalization.llm.gemini_client import GeminiClient, ThinkingLevel
+    from scientific_personalization.llm.gemini_parser import GeminiResponseParser
 except ImportError:
     GeminiClient = None  # type: ignore[assignment]
     ThinkingLevel = Any  # type: ignore[assignment]
@@ -152,12 +152,6 @@ def parse_args() -> argparse.Namespace:
         help="Path to personas JSON file (default: personas/personas_all.json).",
     )
     p.add_argument(
-        "--persona-template",
-        default=None,
-        help="Path to persona Jinja2 template "
-        "(default: prompt_templates/data_generation/persona_template_2.j2).",
-    )
-    p.add_argument(
         "--system-template",
         default=None,
         help="Path to system Jinja2 template "
@@ -206,27 +200,6 @@ def _resolve_api_key(provider: str, env_file: str) -> str | None:
     return None  # gemini uses project_id
 
 
-def _load_personas(path: Path) -> dict[str, dict]:
-    with path.open(encoding="utf-8") as f:
-        raw = json.load(f)
-    if isinstance(raw, list):
-        return {p["persona_id"]: p for p in raw}
-    return raw
-
-
-def _build_persona_text(persona: dict, template) -> str:
-    return template.render(
-        display_name=persona.get("display_name", ""),
-        core_philosophy=persona.get("core_philosophy", ""),
-        areas_of_expertise=", ".join(persona.get("areas_of_expertise", [])),
-        communication_style=persona.get("communication_style", ""),
-        what_i_look_for=", ".join(persona.get("what_i_look_for", [])),
-        what_i_reject=", ".join(persona.get("what_i_reject", [])),
-        hypothesis_signature=", ".join(persona.get("hypothesis_signature", [])),
-        vocabulary_markers=", ".join(persona.get("vocabulary_markers", [])),
-    )
-
-
 def _build_row_key(row: dict, key_cols: list[str]) -> str:
     """Build a stable hash key from selected columns for resume support."""
     payload = {col: str(row.get(col, "")) for col in key_cols}
@@ -254,7 +227,7 @@ def _first_existing(columns: list[str], candidates: list[str]) -> str | None:
 
 
 def _resolve_schema(
-    df: pd.DataFrame, personas: dict[str, dict]
+    df: pd.DataFrame, persona_ids: list[str]
 ) -> tuple[str, str, str, str, list[str]]:
     """Resolve required persona/question/chosen/rejected columns and key columns."""
     columns = list(df.columns)
@@ -268,7 +241,7 @@ def _resolve_schema(
         vals = {
             str(v).strip() for v in df[persona_col].dropna().astype(str).tolist() if str(v).strip()
         }
-        unknown = sorted([v for v in vals if v not in personas])
+        unknown = sorted([v for v in vals if v not in persona_ids])
         if unknown:
             preview = ", ".join(unknown[:8])
             raise ValueError(
@@ -455,9 +428,8 @@ def _call_openai_compat(
 
 def _process_row(
     row: dict,
-    persona: dict,
+    persona: Persona,
     persona_text: str,
-    persona_col: str,
     question_col: str,
     chosen_col: str,
     rejected_col: str,
@@ -466,10 +438,8 @@ def _process_row(
     call_fn,  # callable(sys_msg, usr_msg) → (dict, dict)
 ) -> dict:
     """Render prompts, call LLM, return result dict ready for CSV."""
-    display_name = persona.get("display_name", row.get(persona_col, ""))
-
     sys_msg = sys_jinja.render(
-        display_name=display_name,
+        display_name=persona.display_name,
         persona=persona_text,
     )
     usr_msg = usr_jinja.render(
@@ -523,15 +493,6 @@ def main() -> None:
         print(f"ERROR: personas file not found: {personas_path}")
         sys.exit(1)
 
-    persona_tpl_path = (
-        Path(args.persona_template)
-        if args.persona_template
-        else (_DATA_GEN / "persona_template_2.j2")
-    )
-    if not persona_tpl_path.exists():
-        print(f"ERROR: persona template not found: {persona_tpl_path}")
-        sys.exit(1)
-
     system_tpl_path = (
         Path(args.system_template)
         if args.system_template
@@ -549,8 +510,7 @@ def main() -> None:
         sys.exit(1)
 
     # ── Jinja2 environments ───────────────────────────────────────────────────
-    persona_env = Environment(loader=FileSystemLoader(str(persona_tpl_path.parent)))
-    persona_tpl = persona_env.get_template(persona_tpl_path.name)
+    persona_describer = PersonaDescriber.for_rationale_simulation(_DATA_GEN)
 
     system_env = Environment(loader=FileSystemLoader(str(system_tpl_path.parent)))
     sys_tpl = system_env.get_template(system_tpl_path.name)
@@ -559,8 +519,8 @@ def main() -> None:
     usr_tpl = user_env.get_template(user_tpl_path.name)
 
     # ── Load personas ─────────────────────────────────────────────────────────
-    personas = _load_personas(personas_path)
-    print(f"Loaded {len(personas)} personas from {personas_path}")
+    personas = PersonaRegistry.load(personas_path)
+    print(f"Loaded {len(personas.persona_ids)} personas from {personas_path}")
 
     # ── Load CSV ──────────────────────────────────────────────────────────────
     df = pd.read_csv(csv_path)
@@ -568,7 +528,7 @@ def main() -> None:
 
     try:
         persona_col, question_col, chosen_col, rejected_col, key_cols = _resolve_schema(
-            df, personas
+            df, personas.persona_ids
         )
     except ValueError as e:
         print(f"ERROR: {e}")
@@ -674,18 +634,12 @@ def main() -> None:
 
     # ── Concurrent processing ─────────────────────────────────────────────────
     def _process(row: dict) -> None:
-        persona_id = str(row.get(persona_col, ""))
-        persona = personas.get(persona_id)
-        if persona is None:
-            tqdm.write(f"  WARN  Unknown persona '{persona_id}' — skipping row")
-            return
-
-        persona_text = _build_persona_text(persona, persona_tpl)
+        persona = personas.get(str(row.get(persona_col, "")))
+        persona_text = persona_describer.describe(persona)
         result = _process_row(
             row=row,
             persona=persona,
             persona_text=persona_text,
-            persona_col=persona_col,
             question_col=question_col,
             chosen_col=chosen_col,
             rejected_col=rejected_col,

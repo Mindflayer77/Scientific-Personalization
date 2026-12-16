@@ -45,7 +45,6 @@ import csv
 import json
 import os
 import random
-import sys
 import threading
 import time
 from pathlib import Path
@@ -60,10 +59,10 @@ from dotenv import load_dotenv
 from jinja2 import Environment, FileSystemLoader
 from tqdm import tqdm
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-
-from api_client.gemini_client import GeminiClient, ThinkingLevel
-from api_client.gemini_parser import GeminiResponseParser
+from scientific_personalization.llm.gemini_client import GeminiClient, ThinkingLevel
+from scientific_personalization.llm.gemini_parser import GeminiResponseParser
+from scientific_personalization.personas.describer import PersonaDescriber
+from scientific_personalization.personas.registry import PersonaRegistry
 
 try:
     from openai import OpenAI
@@ -113,32 +112,6 @@ OUTPUT_COLS = [
     "persona_adherence_score",
     "persona_adherence_reasoning",
 ]
-
-
-# ---------------------------------------------------------------------------
-# Persona helpers
-# ---------------------------------------------------------------------------
-
-
-def load_personas(path: Path) -> dict[str, dict]:
-    with path.open(encoding="utf-8") as f:
-        raw = json.load(f)
-    if isinstance(raw, list):
-        return {p["persona_id"]: p for p in raw}
-    return raw
-
-
-def build_persona_text(persona: dict, template) -> str:
-    return template.render(
-        display_name=persona.get("display_name", ""),
-        core_philosophy=persona.get("core_philosophy", ""),
-        areas_of_expertise=", ".join(persona.get("areas_of_expertise", [])),
-        communication_style=persona.get("communication_style", ""),
-        what_i_look_for=", ".join(persona.get("what_i_look_for", [])),
-        what_i_reject=", ".join(persona.get("what_i_reject", [])),
-        hypothesis_signature=", ".join(persona.get("hypothesis_signature", [])),
-        vocabulary_markers=", ".join(persona.get("vocabulary_markers", [])),
-    )
 
 
 # ---------------------------------------------------------------------------
@@ -566,8 +539,9 @@ def main() -> None:
         project_id = None  # not used for OpenAI
 
     # Load personas
-    personas = load_personas(PERSONAS_FILE)
-    persona_ids = list(personas.keys())
+    personas = PersonaRegistry.load(PERSONAS_FILE)
+    persona_ids = personas.persona_ids
+    persona_describer = PersonaDescriber.for_generation(DATA_GEN_TEMPLATES_DIR)
 
     # Load input data
     df = pd.read_csv(args.input)
@@ -618,15 +592,6 @@ def main() -> None:
             )
         return thread_local.eval_env
 
-    def get_thread_persona_tpl():
-        if not hasattr(thread_local, "persona_tpl"):
-            env = Environment(
-                loader=FileSystemLoader(str(DATA_GEN_TEMPLATES_DIR)),
-                keep_trailing_newline=True,
-            )
-            thread_local.persona_tpl = env.get_template("persona_template_2.j2")
-        return thread_local.persona_tpl
-
     # Token counters (protected by a lock)
     token_lock = threading.Lock()
     total_tokens = total_prompt = total_candidates = total_thoughts = 0
@@ -642,16 +607,15 @@ def main() -> None:
         """Evaluate all 4 metrics for a single hypothesis. Returns the output row."""
         client = get_thread_client()
         env = get_thread_eval_env()
-        p_tpl = get_thread_persona_tpl()
 
-        persona = personas[sample["persona"]]
-        persona_text = build_persona_text(persona, p_tpl)
+        persona = personas.get(sample["persona"])
+        persona_text = persona_describer.describe(persona)
 
         out_row: dict = {
             "node_id": sample["node_id"],
             "paper_id": sample["paper_id"],
             "persona": sample["persona"],
-            "persona_display_name": persona.get("display_name", sample["persona"]),
+            "persona_display_name": persona.display_name,
             "hypothesis_type": sample["hypothesis_type"],
             "hypothesis": sample["hypothesis"],
             "context": sample["context"],

@@ -1,6 +1,6 @@
 # Corpus setup
 
-Scripts that populate and sample the article corpus the pipeline reads from: the Neo4j citation graph and the Weaviate chunk index. They are kept unchanged and are not part of the `personalization` package.
+Scripts that populate and sample the article corpus the pipeline reads from: the Neo4j citation graph and the Weaviate chunk index. They are not part of the `scientific_personalization` package.
 
 | Script | What it does |
 |---|---|

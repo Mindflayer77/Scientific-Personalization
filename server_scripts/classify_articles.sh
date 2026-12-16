@@ -13,7 +13,7 @@ source /usr/local/sbin/modules.sh
 module load Python/3.12.3-GCCcore-13.3.0
 source ~/disk/venvs/pnw/bin/activate # z wykorzystaniem srodowiska wirtualnego
 
-GET_CONFIG="python3 src/utils/config.py"
+GET_CONFIG="python3 -m scientific_personalization.method1.config"
 
 MY_DISK=$($GET_CONFIG paths.base_path) 
 CACHE_DIR=$MY_DISK/$($GET_CONFIG paths.cache_dir)

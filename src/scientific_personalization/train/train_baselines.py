@@ -1,14 +1,16 @@
 import os
+from pathlib import Path
 
 import wandb
 from dotenv import load_dotenv
 from huggingface_hub import login
 
-from personalization.dataset.baselines.data_loader import DatasetLoader
-from personalization.dataset.baselines.data_processor import DataProcessor
-from personalization.models.baselines.factory import BaselineFactory
-from personalization.personalization_config import PersonalizationConfig
-from personalization.train.baselines.strategies import DPOStrategy, SFTStrategy
+from scientific_personalization.dataset.baselines.data_loader import DatasetLoader
+from scientific_personalization.dataset.baselines.data_processor import DataProcessor
+from scientific_personalization.models.baselines.factory import BaselineFactory
+from scientific_personalization.personalization_config import PersonalizationConfig
+from scientific_personalization.personas.registry import PersonaRegistry
+from scientific_personalization.train.baselines.strategies import DPOStrategy, SFTStrategy
 
 load_dotenv()
 
@@ -42,7 +44,7 @@ def train(cfg: PersonalizationConfig):
             if use_rationale
             else cfg.data.baseline["sft_test"]
         )
-        loader = DatasetLoader(sft_train, sft_val, sft_test, cfg.data.baseline["personas_path"])
+        loader = DatasetLoader(sft_train, sft_val, sft_test)
     elif cfg.training.baseline["strategy"] in ("dpo", "sft+dpo", "cl"):
         dpo_train = (
             cfg.data.baseline.get("rationale_dpo_train", cfg.data.baseline["dpo_train"])
@@ -59,9 +61,9 @@ def train(cfg: PersonalizationConfig):
             if use_rationale
             else cfg.data.baseline["dpo_test"]
         )
-        loader = DatasetLoader(dpo_train, dpo_val, dpo_test, cfg.data.baseline["personas_path"])
+        loader = DatasetLoader(dpo_train, dpo_val, dpo_test)
 
-    personas = loader.load_persona_map()
+    personas = PersonaRegistry.load(Path(cfg.data.baseline["personas_path"]))
     raw_ds = loader.load_train_dataset()
 
     processor = DataProcessor(

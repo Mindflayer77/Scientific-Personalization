@@ -45,7 +45,6 @@ import concurrent.futures
 import csv
 import json
 import os
-import sys
 import threading
 import time
 from pathlib import Path
@@ -54,11 +53,10 @@ from dotenv import load_dotenv
 from jinja2 import Environment, FileSystemLoader
 from tqdm import tqdm
 
-# Make sure src/ is importable when running from project root
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-
-from api_client.gemini_client import GeminiClient, ThinkingLevel
-from api_client.gemini_parser import GeminiResponseParser
+from scientific_personalization.llm.gemini_client import GeminiClient, ThinkingLevel
+from scientific_personalization.llm.gemini_parser import GeminiResponseParser
+from scientific_personalization.personas.describer import PersonaDescriber
+from scientific_personalization.personas.registry import PersonaRegistry
 
 load_dotenv()
 load_dotenv(".env_db")
@@ -124,32 +122,6 @@ OUTPUT_COLS = [
 
 # Sentinel: distinguishes "not yet arrived" from "arrived but empty"
 _PENDING = object()
-
-
-# ---------------------------------------------------------------------------
-# Persona helpers
-# ---------------------------------------------------------------------------
-
-
-def load_personas(path: Path) -> dict[str, dict]:
-    with path.open(encoding="utf-8") as f:
-        raw = json.load(f)
-    if isinstance(raw, list):
-        return {p["persona_id"]: p for p in raw}
-    return raw
-
-
-def build_persona_text(persona: dict, template) -> str:
-    return template.render(
-        display_name=persona.get("display_name", ""),
-        core_philosophy=persona.get("core_philosophy", ""),
-        areas_of_expertise=", ".join(persona.get("areas_of_expertise", [])),
-        communication_style=persona.get("communication_style", ""),
-        what_i_look_for=", ".join(persona.get("what_i_look_for", [])),
-        what_i_reject=", ".join(persona.get("what_i_reject", [])),
-        hypothesis_signature=", ".join(persona.get("hypothesis_signature", [])),
-        vocabulary_markers=", ".join(persona.get("vocabulary_markers", [])),
-    )
 
 
 # ---------------------------------------------------------------------------
@@ -316,11 +288,11 @@ def main() -> None:
     chosen_user_template = jinja_env.get_template("hypotheses_2/chosen_user_2.j2")
     rejected_system_template = jinja_env.get_template("hypotheses_2/rejected_system.j2")
     rejected_user_template = jinja_env.get_template("hypotheses_2/rejected_user.j2")
-    persona_template = jinja_env.get_template("persona_template_2.j2")
+    persona_describer = PersonaDescriber.for_generation(TEMPLATES_DIR)
 
     # ── personas ───────────────────────────────────────────────────────────
-    personas = load_personas(PERSONAS_FILE)
-    print(f"Loaded {len(personas)} personas from {PERSONAS_FILE}")
+    personas = PersonaRegistry.load(PERSONAS_FILE)
+    print(f"Loaded {len(personas.persona_ids)} personas from {PERSONAS_FILE}")
 
     # ── Gemini client (thread-local) ───────────────────────────────────────
     response_parser = GeminiResponseParser()
@@ -436,15 +408,7 @@ def main() -> None:
                 f"[chosen] Empty question for node {node_id}. Skipping.",
             )
 
-        persona = personas.get(persona_id)
-        if persona is None:
-            return (
-                empty_fields,
-                empty_usage,
-                (f"[chosen] Unknown chosen persona '{persona_id}' for node {node_id}. Skipping."),
-            )
-
-        persona_text = build_persona_text(persona, persona_template)
+        persona_text = persona_describer.describe(personas.get(persona_id))
         system_msg = chosen_system_template.render(persona=persona_text)
         user_msg = chosen_user_template.render(query=question, context=context)
 
@@ -511,17 +475,7 @@ def main() -> None:
                 f"[rejected] Empty question for node {node_id}. Skipping.",
             )
 
-        persona = personas.get(persona_id)
-        if persona is None:
-            return (
-                empty_fields,
-                empty_usage,
-                (
-                    f"[rejected] Unknown rejected persona '{persona_id}' for node {node_id}. Skipping."
-                ),
-            )
-
-        persona_text = build_persona_text(persona, persona_template)
+        persona_text = persona_describer.describe(personas.get(persona_id))
         system_msg = rejected_system_template.render(persona=persona_text)
 
         user_msg = rejected_user_template.render(query=question, context=context)

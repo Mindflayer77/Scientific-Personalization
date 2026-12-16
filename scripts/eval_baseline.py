@@ -12,8 +12,8 @@ import sys
 
 from dotenv import load_dotenv
 
-from personalization.evaluation.eval_baseline import evaluate
-from personalization.personalization_config import PersonalizationConfig
+from scientific_personalization.evaluation.eval_baseline import evaluate
+from scientific_personalization.personalization_config import PersonalizationConfig
 
 
 def parse_args():

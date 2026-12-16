@@ -1,6 +1,10 @@
 import os
 import torch
-from personalization.personalization_config import PersonalizationConfig
+from accelerate import PartialState
+from peft import LoraConfig, PeftModel, prepare_model_for_kbit_training
+from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig, Conv1D
+
+from scientific_personalization.personalization_config import PersonalizationConfig
 
 class BaselineFactory:
     def __init__(self, config: PersonalizationConfig):
@@ -9,7 +13,6 @@ class BaselineFactory:
 
     @staticmethod
     def _get_bnb_config():
-        from transformers import BitsAndBytesConfig
         return BitsAndBytesConfig(
             load_in_4bit=True,
             bnb_4bit_use_double_quant=True,
@@ -20,8 +23,6 @@ class BaselineFactory:
 
     @staticmethod
     def get_specific_layer_names(model):
-        from transformers import Conv1D
-
         # Only Linear layers are valid LoRA targets for transformers
         TARGET_TYPES = (torch.nn.Linear, torch.nn.Conv2d, Conv1D)
 
@@ -102,11 +103,7 @@ class BaselineFactory:
     @classmethod
     def _load_standard(cls, cfg, adapter_path):
         print(f"--- Loading Standard HF Model: {cfg.model.model_name} ---")
-        from transformers import AutoModelForCausalLM, AutoTokenizer
 #        from accelerate import Accelerator
-        from peft import LoraConfig, PeftModel, get_peft_model, prepare_model_for_kbit_training
-
-        from accelerate import PartialState
         device_map={"": PartialState().process_index}
         #device_index = Accelerator().process_index
         #device_map = {"": device_index}

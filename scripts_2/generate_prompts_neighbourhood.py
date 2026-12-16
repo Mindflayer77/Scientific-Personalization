@@ -22,7 +22,6 @@ import concurrent.futures
 import csv
 import json
 import os
-import sys
 import threading
 import time
 from pathlib import Path
@@ -31,11 +30,9 @@ from dotenv import load_dotenv
 from jinja2 import Environment, FileSystemLoader
 from tqdm import tqdm
 
-# Make sure src/ is importable when running from project root
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-
-from api_client.gemini_client import GeminiClient, ThinkingLevel
-from api_client.gemini_parser import GeminiResponseParser
+from scientific_personalization.llm.gemini_client import GeminiClient, ThinkingLevel
+from scientific_personalization.llm.gemini_parser import GeminiResponseParser
+from scientific_personalization.personas.registry import PersonaRegistry
 
 load_dotenv()
 load_dotenv(".env_db")
@@ -46,19 +43,6 @@ load_dotenv(".env_db")
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 PERSONAS_FILE = PROJECT_ROOT / "personas" / "personas_all.json"
 TEMPLATES_DIR = PROJECT_ROOT / "prompt_templates" / "data_generation"
-
-
-# ---------------------------------------------------------------------------
-# Persona helpers
-# ---------------------------------------------------------------------------
-
-
-def load_personas(path: Path) -> dict[str, dict]:
-    with path.open(encoding="utf-8") as f:
-        raw = json.load(f)
-    if isinstance(raw, list):
-        return {p["persona_id"]: p for p in raw}
-    return raw
 
 
 # ---------------------------------------------------------------------------
@@ -146,8 +130,8 @@ def main() -> None:
     user_template = jinja_env.get_template("prompts_2/question_user.j2")
 
     # ── personas ───────────────────────────────────────────────────────────
-    personas = load_personas(PERSONAS_FILE)
-    print(f"Loaded {len(personas)} personas from {PERSONAS_FILE}")
+    personas = PersonaRegistry.load(PERSONAS_FILE)
+    print(f"Loaded {len(personas.persona_ids)} personas from {PERSONAS_FILE}")
 
     # ── Gemini client (thread-local) ───────────────────────────────────────
     response_parser = GeminiResponseParser()
@@ -208,17 +192,15 @@ def main() -> None:
 
         persona_id = str(row_dict.get("chosen_persona") or "").strip()
         persona = personas.get(persona_id)
-        if persona is None:
-            return None, {}, f"Unknown persona '{persona_id}' for node {node_id}. Skipping."
 
         system_msg = system_template.render()
         user_msg = user_template.render(
             hypothesis=hypothesis,
             context=context,
-            chosen_persona_display_name=persona["display_name"],
-            chosen_persona_core_philosophy=persona["core_philosophy"],
-            chosen_persona_vocabulary_markers=persona["vocabulary_markers"],
-            chosen_persona_what_i_look_for=persona["what_i_look_for"],
+            chosen_persona_display_name=persona.display_name,
+            chosen_persona_core_philosophy=persona.core_philosophy,
+            chosen_persona_vocabulary_markers=persona.vocabulary_markers,
+            chosen_persona_what_i_look_for=persona.what_i_look_for,
         )
 
         client = get_thread_client()

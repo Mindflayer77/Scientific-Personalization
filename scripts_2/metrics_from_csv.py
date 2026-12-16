@@ -54,19 +54,17 @@ from dotenv import load_dotenv
 from jinja2 import Environment, FileSystemLoader
 from tqdm import tqdm
 
+from scientific_personalization.llm.gemini_client import GeminiClient, ThinkingLevel
+from scientific_personalization.llm.gemini_parser import GeminiResponseParser
+from scientific_personalization.personas.describer import PersonaDescriber
+from scientific_personalization.personas.registry import PersonaRegistry
+
 # ── path setup ────────────────────────────────────────────────────────────────
 _SCRIPT_DIR = Path(__file__).resolve().parent
 _REPO_ROOT = _SCRIPT_DIR.parent
 _EVAL3_TEMPLATES = _REPO_ROOT / "prompt_templates" / "eval_3"
 _METRIC_TEMPLATES = _EVAL3_TEMPLATES
 _DATA_GEN_TPL = _REPO_ROOT / "prompt_templates" / "data_generation"
-_SRC = _REPO_ROOT / "src"
-
-if str(_SRC) not in sys.path:
-    sys.path.insert(0, str(_SRC))
-
-from api_client.gemini_client import GeminiClient, ThinkingLevel  # noqa: E402
-from api_client.gemini_parser import GeminiResponseParser  # noqa: E402
 
 try:
     from openai import OpenAI as _OpenAI
@@ -125,7 +123,7 @@ def parse_args() -> argparse.Namespace:
     p.add_argument(
         "--personas-path",
         default=None,
-        help="Path to a personas JSON file or directory. When omitted, "
+        help="Path to the personas JSON file. When omitted, "
         "falls back to 'persona_description' column in the CSV.",
     )
     p.add_argument(
@@ -192,38 +190,6 @@ def parse_args() -> argparse.Namespace:
 
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
-
-
-def _load_personas_raw(path: str) -> dict[str, dict]:
-    path = Path(path)
-    if path.is_dir():
-        persona_map: dict = {}
-        for json_file in sorted(path.glob("*.json")):
-            with open(json_file) as f:
-                data = json.load(f)
-            if isinstance(data, list):
-                for entry in data:
-                    persona_map[entry["persona_id"]] = entry
-            elif "persona_id" in data:
-                persona_map[data["persona_id"]] = data
-    else:
-        with open(path) as f:
-            data = json.load(f)
-        persona_map = {p["persona_id"]: p for p in data} if isinstance(data, list) else data
-    return persona_map
-
-
-def _build_persona_text_from_dict(persona: dict, template) -> str:
-    return template.render(
-        display_name=persona.get("display_name", ""),
-        core_philosophy=persona.get("core_philosophy", ""),
-        areas_of_expertise=", ".join(persona.get("areas_of_expertise", [])),
-        communication_style=persona.get("communication_style", ""),
-        what_i_look_for=", ".join(persona.get("what_i_look_for", [])),
-        what_i_reject=", ".join(persona.get("what_i_reject", [])),
-        hypothesis_signature=", ".join(persona.get("hypothesis_signature", [])),
-        vocabulary_markers=", ".join(persona.get("vocabulary_markers", [])),
-    )
 
 
 def _resolve_api_key(provider: str, env_file: str) -> str | None:
@@ -538,11 +504,12 @@ def main():
 
     # ── Personas ──────────────────────────────────────────────────────────────
     persona_lookup: dict[str, str] = {}
-    persona_raw: dict[str, dict] = {}
+    personas: PersonaRegistry | None = None
+    persona_describer = PersonaDescriber.for_generation(_DATA_GEN_TPL)
     if args.personas_path:
         print(f"Loading personas from: {args.personas_path}")
-        persona_raw = _load_personas_raw(args.personas_path)
-        print(f"  → {len(persona_raw)} personas loaded.")
+        personas = PersonaRegistry.load(Path(args.personas_path))
+        print(f"  → {len(personas.persona_ids)} personas loaded.")
     elif "persona_description" in df.columns:
         persona_lookup = dict(
             zip(
@@ -628,15 +595,6 @@ def main():
             )
         return thread_local.metric_env
 
-    def _get_persona_tpl():
-        if not hasattr(thread_local, "persona_tpl"):
-            env = Environment(
-                loader=FileSystemLoader(str(_DATA_GEN_TPL)),
-                keep_trailing_newline=True,
-            )
-            thread_local.persona_tpl = env.get_template("persona_template_2.j2")
-        return thread_local.persona_tpl
-
     # ── Per-call helpers ──────────────────────────────────────────────────────
 
     def _eval_metric(
@@ -683,10 +641,8 @@ def main():
         question = str(row.get("question", ""))
         context = str(row.get("context", ""))
 
-        # Build persona description
-        persona_data = persona_raw.get(uid, {})
-        if persona_data:
-            persona_desc = _build_persona_text_from_dict(persona_data, _get_persona_tpl())
+        if personas is not None:
+            persona_desc = persona_describer.describe(personas.get(uid))
         else:
             persona_desc = persona_lookup.get(uid, "")
 

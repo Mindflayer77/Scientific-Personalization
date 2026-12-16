@@ -4,7 +4,7 @@ from abc import ABC, abstractmethod
 from transformers import EarlyStoppingCallback
 from trl import DPOConfig, DPOTrainer, SFTConfig, SFTTrainer
 
-from personalization.personalization_config import PersonalizationConfig
+from scientific_personalization.personalization_config import PersonalizationConfig
 
 
 class BaseStrategy(ABC):

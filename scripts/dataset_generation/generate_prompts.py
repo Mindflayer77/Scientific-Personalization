@@ -11,7 +11,7 @@ from neo4j import GraphDatabase
 from openai import AsyncOpenAI
 from tqdm import tqdm
 
-from utils.config import CONFIG
+from scientific_personalization.method1.config import CONFIG
 
 RAW_BASE_PATH = CONFIG["paths"]["base_path"]
 ABS_BASE_PATH = os.path.expanduser(RAW_BASE_PATH)

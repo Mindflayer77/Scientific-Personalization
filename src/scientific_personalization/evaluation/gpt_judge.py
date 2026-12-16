@@ -15,6 +15,9 @@ import time
 import openai
 from jinja2 import Template
 
+from scientific_personalization.api_client.gemini_client import GeminiClient
+from scientific_personalization.api_client.gemini_parser import GeminiResponseParser
+
 _DEEPSEEK_BASE_URL = "https://api.deepseek.com"
 
 
@@ -112,9 +115,6 @@ def judge_with_gemini(
     judge_template: Template | None = None,
 ) -> str | None:
     """Judge using Google Gemini via Vertex AI."""
-    from personalization.api_client.gemini_client import GeminiClient
-    from personalization.api_client.gemini_parser import GeminiResponseParser
-
     client = GeminiClient(project_id=gemini_project_id, location=gemini_location)
     parser = GeminiResponseParser()
 
@@ -326,9 +326,6 @@ def judge_with_llm(
             )
             return resp.choices[0].message.content or ""
         elif provider == "gemini":
-            from personalization.api_client.gemini_client import GeminiClient
-            from personalization.api_client.gemini_parser import GeminiResponseParser
-
             client = GeminiClient(project_id=api_key, location=gemini_location)
             parser = GeminiResponseParser()
             raw = client.query(model=model_name, system_message=system, user_message=user)

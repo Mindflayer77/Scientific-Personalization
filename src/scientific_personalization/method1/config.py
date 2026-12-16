@@ -4,7 +4,7 @@ from pathlib import Path
 
 import yaml
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
 CONFIG_PATH = PROJECT_ROOT / "config" / "config.yaml"
 
 
@@ -40,10 +40,10 @@ except FileNotFoundError as e:
 if __name__ == "__main__":
     """
     Allows this file to be run from Bash to fetch config values.
-    Usage: python src/config.py models.generation_model
+    Usage: python -m scientific_personalization.method1.config models.generation_model
     """
     if len(sys.argv) < 2:
-        sys.stderr.write("Usage: python src/config.py <key.path>\n")
+        sys.stderr.write("Usage: python -m scientific_personalization.method1.config <key.path>\n")
         sys.exit(1)
 
     key_path = sys.argv[1]
