@@ -10,8 +10,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: astral-sh/setup-uv@v6
-      - run: uv sync --only-dev
+      - run: uv sync --only-dev --locked
       - run: uv run --no-sync ruff format --check .
       - run: uv run --no-sync ruff check .
-      # exit code 5: no tests collected
-      - run: uv run --no-sync pytest -m "unit or component" || [ $? -eq 5 ]
+      - run: uv run --no-sync pytest -m "unit or component"
