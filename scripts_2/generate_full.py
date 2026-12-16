@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate chosen and rejected hypotheses for neighbourhood DPO pairs using Gemini.
 
-Reads the prompts CSV produced by generate_prompts_neighbourhood.py
+Reads the prompts CSV produced by scripts/dataset_generation/generate_neutral_questions.py
 (which contains the research question, context, and persona information)
 and generates BOTH a chosen hypothesis (from chosen_persona) and a
 rejected hypothesis (from rejected_persona).

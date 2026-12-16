@@ -136,8 +136,8 @@ Balances the neighbourhood dataset so every `(chosen_persona, rejected_persona)`
 #### `generate_hypotheses_neighbourhood.py`
 Generates chosen hypotheses for neighbourhood DPO rows by fetching neighbour node summaries from Neo4j and calling the Gemini API.
 
-#### `generate_prompts_neighbourhood.py`
-Generates research question prompts for the chosen hypotheses using the Gemini API and Jinja2 templates.
+#### `scripts/dataset_generation/generate_neutral_questions.py`
+Generates the neutral research question for each chosen hypothesis using the Gemini API (settings in `configs/dataset_generation/neutral_question.yaml`). Each run appends a record of its settings and git commit to `<output>.runs.jsonl`.
 
 #### `generate_full.py`
 Generates both chosen and rejected hypotheses in a single pass for neighbourhood DPO pairs using the Gemini API.

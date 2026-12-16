@@ -1,0 +1,9 @@
+chat_model:
+  model: gemini-3-flash-preview
+  thinking_level: medium
+  location: global
+rate_limit_backoff:
+  attempts: 8
+  base_delay_seconds: 5.0
+  max_jitter_seconds: 3.0
+concurrency: 10
